@@ -1,0 +1,532 @@
+{
+  "format": "frontier-sheaf/v1",
+  "nodes": [
+    {
+      "id": "ROOT.audit",
+      "dim": 1
+    },
+    {
+      "id": "G1.determinism",
+      "dim": 1
+    },
+    {
+      "id": "G2.flag_soundness",
+      "dim": 1
+    },
+    {
+      "id": "G3.no_false_positives",
+      "dim": 1
+    },
+    {
+      "id": "G4.baseline_monotone",
+      "dim": 1
+    },
+    {
+      "id": "G5.fence",
+      "dim": 1
+    },
+    {
+      "id": "N1.ingest",
+      "dim": 1
+    },
+    {
+      "id": "N2.validate",
+      "dim": 1
+    },
+    {
+      "id": "N3.fill",
+      "dim": 1
+    },
+    {
+      "id": "N4.encode",
+      "dim": 1
+    },
+    {
+      "id": "N5.analyze",
+      "dim": 1
+    },
+    {
+      "id": "N6.detect",
+      "dim": 1
+    },
+    {
+      "id": "N7.verdict",
+      "dim": 1
+    },
+    {
+      "id": "N8.diff",
+      "dim": 1
+    },
+    {
+      "id": "E.validate_encode(I-1)",
+      "dim": 1
+    },
+    {
+      "id": "E.fill_encode",
+      "dim": 1
+    },
+    {
+      "id": "E.encode_analyze",
+      "dim": 1
+    },
+    {
+      "id": "E.analyze_detect",
+      "dim": 1
+    },
+    {
+      "id": "E.analyze_verdict",
+      "dim": 1
+    },
+    {
+      "id": "E.diff_hash",
+      "dim": 1
+    },
+    {
+      "id": "V1",
+      "dim": 1
+    },
+    {
+      "id": "F1",
+      "dim": 1
+    },
+    {
+      "id": "F2",
+      "dim": 1
+    },
+    {
+      "id": "F3",
+      "dim": 1
+    },
+    {
+      "id": "L1",
+      "dim": 1
+    },
+    {
+      "id": "L3",
+      "dim": 1
+    },
+    {
+      "id": "L13",
+      "dim": 1
+    },
+    {
+      "id": "C1..C8(core)",
+      "dim": 1
+    },
+    {
+      "id": "SH1.euler(open)",
+      "dim": 1
+    },
+    {
+      "id": "SH2.components(open)",
+      "dim": 1
+    },
+    {
+      "id": "L8",
+      "dim": 1
+    },
+    {
+      "id": "L9",
+      "dim": 1
+    },
+    {
+      "id": "L10",
+      "dim": 1
+    },
+    {
+      "id": "L11",
+      "dim": 1
+    },
+    {
+      "id": "L12",
+      "dim": 1
+    },
+    {
+      "id": "D6.bridge",
+      "dim": 1
+    },
+    {
+      "id": "L4",
+      "dim": 1
+    },
+    {
+      "id": "L5",
+      "dim": 1
+    },
+    {
+      "id": "L6",
+      "dim": 1
+    },
+    {
+      "id": "L7",
+      "dim": 1
+    },
+    {
+      "id": "D3.diff_empty",
+      "dim": 1
+    },
+    {
+      "id": "D2.diff_self(open)",
+      "dim": 1
+    }
+  ],
+  "edges": [
+    {
+      "u": "G1.determinism",
+      "v": "ROOT.audit"
+    },
+    {
+      "u": "G2.flag_soundness",
+      "v": "ROOT.audit"
+    },
+    {
+      "u": "G3.no_false_positives",
+      "v": "ROOT.audit"
+    },
+    {
+      "u": "G4.baseline_monotone",
+      "v": "ROOT.audit"
+    },
+    {
+      "u": "G5.fence",
+      "v": "ROOT.audit"
+    },
+    {
+      "u": "N1.ingest",
+      "v": "ROOT.audit"
+    },
+    {
+      "u": "N2.validate",
+      "v": "ROOT.audit"
+    },
+    {
+      "u": "N3.fill",
+      "v": "ROOT.audit"
+    },
+    {
+      "u": "N4.encode",
+      "v": "ROOT.audit"
+    },
+    {
+      "u": "N5.analyze",
+      "v": "ROOT.audit"
+    },
+    {
+      "u": "N6.detect",
+      "v": "ROOT.audit"
+    },
+    {
+      "u": "N7.verdict",
+      "v": "ROOT.audit"
+    },
+    {
+      "u": "N8.diff",
+      "v": "ROOT.audit"
+    },
+    {
+      "u": "V1",
+      "v": "N2.validate"
+    },
+    {
+      "u": "F1",
+      "v": "N3.fill"
+    },
+    {
+      "u": "F2",
+      "v": "N3.fill"
+    },
+    {
+      "u": "F3",
+      "v": "N3.fill"
+    },
+    {
+      "u": "L1",
+      "v": "N4.encode"
+    },
+    {
+      "u": "L3",
+      "v": "N4.encode"
+    },
+    {
+      "u": "L13",
+      "v": "N4.encode"
+    },
+    {
+      "u": "C1..C8(core)",
+      "v": "N5.analyze"
+    },
+    {
+      "u": "SH1.euler(open)",
+      "v": "N5.analyze"
+    },
+    {
+      "u": "SH2.components(open)",
+      "v": "N5.analyze"
+    },
+    {
+      "u": "L8",
+      "v": "N6.detect"
+    },
+    {
+      "u": "L9",
+      "v": "N6.detect"
+    },
+    {
+      "u": "L10",
+      "v": "N6.detect"
+    },
+    {
+      "u": "L11",
+      "v": "N6.detect"
+    },
+    {
+      "u": "L12",
+      "v": "N6.detect"
+    },
+    {
+      "u": "D6.bridge",
+      "v": "N6.detect"
+    },
+    {
+      "u": "L4",
+      "v": "N7.verdict"
+    },
+    {
+      "u": "L5",
+      "v": "N7.verdict"
+    },
+    {
+      "u": "L6",
+      "v": "N7.verdict"
+    },
+    {
+      "u": "L7",
+      "v": "N7.verdict"
+    },
+    {
+      "u": "D3.diff_empty",
+      "v": "N8.diff"
+    },
+    {
+      "u": "D2.diff_self(open)",
+      "v": "N8.diff"
+    },
+    {
+      "u": "V1",
+      "v": "E.validate_encode(I-1)"
+    },
+    {
+      "u": "L1",
+      "v": "E.validate_encode(I-1)"
+    },
+    {
+      "u": "F3",
+      "v": "E.fill_encode"
+    },
+    {
+      "u": "L1",
+      "v": "E.encode_analyze"
+    },
+    {
+      "u": "C1..C8(core)",
+      "v": "E.analyze_detect"
+    },
+    {
+      "u": "C1..C8(core)",
+      "v": "E.analyze_verdict"
+    },
+    {
+      "u": "N5.analyze",
+      "v": "G1.determinism"
+    },
+    {
+      "u": "N1.ingest",
+      "v": "G1.determinism"
+    },
+    {
+      "u": "V1",
+      "v": "G2.flag_soundness"
+    },
+    {
+      "u": "E.validate_encode(I-1)",
+      "v": "G2.flag_soundness"
+    },
+    {
+      "u": "E.encode_analyze",
+      "v": "G2.flag_soundness"
+    },
+    {
+      "u": "D6.bridge",
+      "v": "G2.flag_soundness"
+    },
+    {
+      "u": "L8",
+      "v": "G2.flag_soundness"
+    },
+    {
+      "u": "L9",
+      "v": "G2.flag_soundness"
+    },
+    {
+      "u": "L10",
+      "v": "G3.no_false_positives"
+    },
+    {
+      "u": "L12",
+      "v": "G3.no_false_positives"
+    },
+    {
+      "u": "L4",
+      "v": "G3.no_false_positives"
+    },
+    {
+      "u": "E.analyze_verdict",
+      "v": "G3.no_false_positives"
+    },
+    {
+      "u": "D2.diff_self(open)",
+      "v": "G4.baseline_monotone"
+    },
+    {
+      "u": "G1.determinism",
+      "v": "G4.baseline_monotone"
+    },
+    {
+      "u": "E.diff_hash",
+      "v": "G4.baseline_monotone"
+    }
+  ],
+  "x": [
+    [
+      2.45227757334
+    ],
+    [
+      1.81560597723
+    ],
+    [
+      2.93820717406
+    ],
+    [
+      3.43383946074
+    ],
+    [
+      1.42262785019
+    ],
+    [
+      2.45227757334
+    ],
+    [
+      2.13394177529
+    ],
+    [
+      1.72613878667
+    ],
+    [
+      1.61306939333
+    ],
+    [
+      3.61306939333
+    ],
+    [
+      1.25357671011
+    ],
+    [
+      3.63603965333
+    ],
+    [
+      3.69045551467
+    ],
+    [
+      2.15075919111
+    ],
+    [
+      2.64606905802
+    ],
+    [
+      2.0
+    ],
+    [
+      3.46910358703
+    ],
+    [
+      2.0
+    ],
+    [
+      2.71691973037
+    ],
+    [
+      1.42262785019
+    ],
+    [
+      1.0
+    ],
+    [
+      1.0
+    ],
+    [
+      1.0
+    ],
+    [
+      2.0
+    ],
+    [
+      4.0
+    ],
+    [
+      4.0
+    ],
+    [
+      4.0
+    ],
+    [
+      2.0
+    ],
+    [
+      0.0
+    ],
+    [
+      0.0
+    ],
+    [
+      4.0
+    ],
+    [
+      4.0
+    ],
+    [
+      4.0
+    ],
+    [
+      4.0
+    ],
+    [
+      4.0
+    ],
+    [
+      3.0
+    ],
+    [
+      4.0
+    ],
+    [
+      4.0
+    ],
+    [
+      4.0
+    ],
+    [
+      4.0
+    ],
+    [
+      4.0
+    ],
+    [
+      0.0
+    ]
+  ],
+  "options": {
+    "null_reps": 0,
+    "k": 4,
+    "top": 60
+  }
+}

@@ -1,0 +1,200 @@
+{
+ "_total_wall_s": 0.08,
+ "uc1a_memory_status_audit": {
+  "discord_nodes": [
+   "topic6",
+   "src0",
+   "claim0",
+   "claimX",
+   "src15"
+  ],
+  "edges": 122,
+  "flagged_edges": 10,
+  "hit": true,
+  "nodes": 99,
+  "top_flags": [
+   "about:claim0->topic6",
+   "claim_of:src0->claimX",
+   "same_slug:src1->src2",
+   "claim_of:src15->claim12",
+   "claim_of:src16->claim19"
+  ],
+  "verdict": "local",
+  "wall_s": 0.0146
+ },
+ "uc1b_memory_pairwise_cycle": {
+  "attributed": [
+   "claim0~claim1",
+   "claim1~claim2",
+   "claim2~claim0",
+   "claim0~claim4",
+   "claim0~claim8",
+   "claim0~claim9",
+   "claim0~claim5",
+   "claim0~claim6"
+  ],
+  "certified": true,
+  "exact_share": 0.83531618449,
+  "h0": 1,
+  "harmonic_share": 0.16468381551,
+  "hit": true,
+  "null_p95": 0.79664201808,
+  "planted": [
+   "claim0~claim1",
+   "claim1~claim2",
+   "claim2~claim0"
+  ],
+  "recall": 1.0,
+  "verdict": "mixed",
+  "wall_s": 0.005
+ },
+ "uc1c_memory_status_fill": {
+  "converged": true,
+  "energy": 242.996103896,
+  "example": {
+   "topic0": [
+    0.916666666667,
+    0.0
+   ],
+   "topic1": [
+    0.8125,
+    0.0
+   ],
+   "topic2": [
+    0.8125,
+    0.0
+   ]
+  },
+  "filled_topics": 8,
+  "h0_relative": 8,
+  "route": "cg",
+  "unique": false,
+  "wall_s": 0.0125
+ },
+ "uc2a_reconcile_node_data": {
+  "attributed": [
+   "crm:acct3",
+   "sheet:acct3",
+   "erp:acct3",
+   "erp:acct7",
+   "crm:acct7"
+  ],
+  "certified": true,
+  "exact_share": 1.0,
+  "h0": 39,
+  "h0_expected": "19 consistent triangles x 2 fields = 38 (acct3's triangle has holonomy)",
+  "harmonic_share": 5.08833256358e-30,
+  "hit": true,
+  "null_p95": 0.515756331932,
+  "planted": [
+   "erp:acct7"
+  ],
+  "recall": 1.0,
+  "top_discord_edges": [
+   "crm~erp:acct7",
+   "erp~sheet:acct7",
+   "sheet~crm:acct3",
+   "crm~erp:acct4"
+  ],
+  "verdict": "local",
+  "wall_s": 0.0057
+ },
+ "uc2b_reconcile_delta_cochain": {
+  "attributed": [
+   "crm~erp:acct5",
+   "erp~sheet:acct5",
+   "sheet~crm:acct5"
+  ],
+  "certified": true,
+  "exact_share": 0.123712154668,
+  "h0": 39,
+  "harmonic_share": 0.876287845332,
+  "hit": true,
+  "local_hit": true,
+  "null_p95": 0.508162582108,
+  "planted": [
+   "acct5"
+  ],
+  "recall": 1.0,
+  "suspect_nodes": [
+   "erp:acct7",
+   "crm:acct7",
+   "sheet:acct7",
+   "erp:acct5",
+   "sheet:acct5"
+  ],
+  "verdict": "mixed",
+  "wall_s": 0.0059
+ },
+ "uc3_agents_circular_claims": {
+  "attributed": [
+   "agent3~agent0",
+   "agent2~agent3",
+   "agent0~agent2",
+   "agent0~agent7",
+   "agent0~agent5",
+   "agent0~agent1",
+   "agent3~agent5",
+   "agent3~agent7"
+  ],
+  "certified": true,
+  "exact_share": 0.89500964057,
+  "h0": 2,
+  "harmonic_share": 0.10499035943,
+  "hit": true,
+  "null_p95": 0.791551074071,
+  "planted": [
+   "agent0~agent1",
+   "agent1~agent2",
+   "agent2~agent3",
+   "agent3~agent0"
+  ],
+  "recall": 0.75,
+  "verdict": "mixed",
+  "wall_s": 0.0034
+ },
+ "uc3_agents_control_consistent": {
+  "attributed": [],
+  "certified": true,
+  "exact_share": 1.0,
+  "h0": 2,
+  "harmonic_share": 1.36595099345e-32,
+  "hit": true,
+  "null_p95": 0.767703143745,
+  "planted": [],
+  "recall": 1.0,
+  "verdict": "local",
+  "wall_s": 0.0041
+ },
+ "uc5_schema_mapping": {
+  "broken_cycle_h0": 2,
+  "broken_top_discord": [
+   "analytics=>crm (forgot swap)"
+  ],
+  "broken_verdict": "local",
+  "consistent_cycle_h0": 3,
+  "hit": true,
+  "wall_s": 0.0057
+ },
+ "uc6_translation_loop": {
+  "attributed": [
+   "en->es",
+   "fr->en",
+   "es->fr"
+  ],
+  "certified": true,
+  "exact_share": 0.857142857143,
+  "h0": 2,
+  "harmonic_share": 0.142857142857,
+  "hit": true,
+  "null_p95": 0.52380952381,
+  "planted": [
+   "en->es",
+   "es->fr",
+   "fr->en"
+  ],
+  "recall": 1.0,
+  "verdict": "mixed",
+  "wall_s": 0.0035
+ }
+}

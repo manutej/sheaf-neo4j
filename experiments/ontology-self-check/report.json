@@ -1,0 +1,1008 @@
+{
+  "assumptions": [
+    "A1-A8 of docs/rust-cohomology-design.md",
+    "A9 w := delta x when only x is given (harmonic share 0 by construction)",
+    "A10 v1 is graph-only (no 2-cells): no coexact part",
+    "A11 potential = minimum-norm solution of L0 x = d0^T w (orthogonal to H0); it is in node-stalk units, so with raw-unit stalks and scaling maps prefer nodes_by_incident_discord"
+  ],
+  "edges_by_discord": [
+    {
+      "discord": 16.0,
+      "edge": 17,
+      "harmonic_energy": 4.24596493626e-26,
+      "harmonic_frac_of_total": 1.16968731026e-28,
+      "label": "L1->N4.encode",
+      "u": "L1",
+      "v": "N4.encode"
+    },
+    {
+      "discord": 16.0,
+      "edge": 18,
+      "harmonic_energy": 2.2264810189e-26,
+      "harmonic_frac_of_total": 6.13355652588e-29,
+      "label": "L3->N4.encode",
+      "u": "L3",
+      "v": "N4.encode"
+    },
+    {
+      "discord": 16.0,
+      "edge": 19,
+      "harmonic_energy": 2.2264810189e-26,
+      "harmonic_frac_of_total": 6.13355652588e-29,
+      "label": "L13->N4.encode",
+      "u": "L13",
+      "v": "N4.encode"
+    },
+    {
+      "discord": 16.0,
+      "edge": 23,
+      "harmonic_energy": 1.09165727508e-25,
+      "harmonic_frac_of_total": 3.00732031703e-28,
+      "label": "L8->N6.detect",
+      "u": "L8",
+      "v": "N6.detect"
+    },
+    {
+      "discord": 16.0,
+      "edge": 24,
+      "harmonic_energy": 1.09165727508e-25,
+      "harmonic_frac_of_total": 3.00732031703e-28,
+      "label": "L9->N6.detect",
+      "u": "L9",
+      "v": "N6.detect"
+    },
+    {
+      "discord": 16.0,
+      "edge": 25,
+      "harmonic_energy": 1.42488001006e-27,
+      "harmonic_frac_of_total": 3.9252892839e-30,
+      "label": "L10->N6.detect",
+      "u": "L10",
+      "v": "N6.detect"
+    },
+    {
+      "discord": 16.0,
+      "edge": 26,
+      "harmonic_energy": 1.18758276116e-25,
+      "harmonic_frac_of_total": 3.27157785442e-28,
+      "label": "L11->N6.detect",
+      "u": "L11",
+      "v": "N6.detect"
+    },
+    {
+      "discord": 16.0,
+      "edge": 27,
+      "harmonic_energy": 1.42488001006e-27,
+      "harmonic_frac_of_total": 3.9252892839e-30,
+      "label": "L12->N6.detect",
+      "u": "L12",
+      "v": "N6.detect"
+    },
+    {
+      "discord": 16.0,
+      "edge": 29,
+      "harmonic_energy": 4.55646058856e-27,
+      "harmonic_frac_of_total": 1.25522330263e-29,
+      "label": "L4->N7.verdict",
+      "u": "L4",
+      "v": "N7.verdict"
+    },
+    {
+      "discord": 16.0,
+      "edge": 30,
+      "harmonic_energy": 9.66354608896e-26,
+      "harmonic_frac_of_total": 2.6621339088e-28,
+      "label": "L5->N7.verdict",
+      "u": "L5",
+      "v": "N7.verdict"
+    },
+    {
+      "discord": 16.0,
+      "edge": 31,
+      "harmonic_energy": 9.66354608896e-26,
+      "harmonic_frac_of_total": 2.6621339088e-28,
+      "label": "L6->N7.verdict",
+      "u": "L6",
+      "v": "N7.verdict"
+    },
+    {
+      "discord": 16.0,
+      "edge": 32,
+      "harmonic_energy": 9.66354608896e-26,
+      "harmonic_frac_of_total": 2.6621339088e-28,
+      "label": "L7->N7.verdict",
+      "u": "L7",
+      "v": "N7.verdict"
+    },
+    {
+      "discord": 16.0,
+      "edge": 33,
+      "harmonic_energy": 1.52723471251e-27,
+      "harmonic_frac_of_total": 4.20725816118e-30,
+      "label": "D3.diff_empty->N8.diff",
+      "u": "D3.diff_empty",
+      "v": "N8.diff"
+    },
+    {
+      "discord": 16.0,
+      "edge": 36,
+      "harmonic_energy": 2.04480635242e-26,
+      "harmonic_frac_of_total": 5.63307535103e-29,
+      "label": "L1->E.validate_encode(I-1)",
+      "u": "L1",
+      "v": "E.validate_encode(I-1)"
+    },
+    {
+      "discord": 16.0,
+      "edge": 38,
+      "harmonic_energy": 1.68153590557e-26,
+      "harmonic_frac_of_total": 4.63233031837e-29,
+      "label": "L1->E.encode_analyze",
+      "u": "L1",
+      "v": "E.encode_analyze"
+    },
+    {
+      "discord": 16.0,
+      "edge": 47,
+      "harmonic_energy": 4.92328090948e-27,
+      "harmonic_frac_of_total": 1.35627573264e-29,
+      "label": "L8->G2.flag_soundness",
+      "u": "L8",
+      "v": "G2.flag_soundness"
+    },
+    {
+      "discord": 16.0,
+      "edge": 48,
+      "harmonic_energy": 4.92328090948e-27,
+      "harmonic_frac_of_total": 1.35627573264e-29,
+      "label": "L9->G2.flag_soundness",
+      "u": "L9",
+      "v": "G2.flag_soundness"
+    },
+    {
+      "discord": 16.0,
+      "edge": 49,
+      "harmonic_energy": 3.40800710324e-24,
+      "harmonic_frac_of_total": 9.38844932021e-27,
+      "label": "L10->G3.no_false_positives",
+      "u": "L10",
+      "v": "G3.no_false_positives"
+    },
+    {
+      "discord": 16.0,
+      "edge": 50,
+      "harmonic_energy": 3.40800710324e-24,
+      "harmonic_frac_of_total": 9.38844932021e-27,
+      "label": "L12->G3.no_false_positives",
+      "u": "L12",
+      "v": "G3.no_false_positives"
+    },
+    {
+      "discord": 16.0,
+      "edge": 51,
+      "harmonic_energy": 3.38999484497e-24,
+      "harmonic_frac_of_total": 9.33882877403e-27,
+      "label": "L4->G3.no_false_positives",
+      "u": "L4",
+      "v": "G3.no_false_positives"
+    },
+    {
+      "discord": 9.0,
+      "edge": 28,
+      "harmonic_energy": 1.0945938098e-25,
+      "harmonic_frac_of_total": 3.01540994435e-28,
+      "label": "D6.bridge->N6.detect",
+      "u": "D6.bridge",
+      "v": "N6.detect"
+    },
+    {
+      "discord": 9.0,
+      "edge": 46,
+      "harmonic_energy": 4.79942974736e-27,
+      "harmonic_frac_of_total": 1.3221569552e-29,
+      "label": "D6.bridge->G2.flag_soundness",
+      "u": "D6.bridge",
+      "v": "G2.flag_soundness"
+    },
+    {
+      "discord": 4.0,
+      "edge": 16,
+      "harmonic_energy": 1.16453618981e-26,
+      "harmonic_frac_of_total": 3.20808867716e-29,
+      "label": "F3->N3.fill",
+      "u": "F3",
+      "v": "N3.fill"
+    },
+    {
+      "discord": 4.0,
+      "edge": 20,
+      "harmonic_energy": 1.77493703675e-30,
+      "harmonic_frac_of_total": 4.88963371005e-33,
+      "label": "C1..C8(core)->N5.analyze",
+      "u": "C1..C8(core)",
+      "v": "N5.analyze"
+    },
+    {
+      "discord": 4.0,
+      "edge": 37,
+      "harmonic_energy": 7.33837857082e-28,
+      "harmonic_frac_of_total": 2.02159189279e-30,
+      "label": "F3->E.fill_encode",
+      "u": "F3",
+      "v": "E.fill_encode"
+    },
+    {
+      "discord": 4.0,
+      "edge": 39,
+      "harmonic_energy": 1.79868174999e-26,
+      "harmonic_frac_of_total": 4.95504614324e-29,
+      "label": "C1..C8(core)->E.analyze_detect",
+      "u": "C1..C8(core)",
+      "v": "E.analyze_detect"
+    },
+    {
+      "discord": 4.0,
+      "edge": 40,
+      "harmonic_energy": 2.90176370314e-25,
+      "harmonic_frac_of_total": 7.99383940258e-28,
+      "label": "C1..C8(core)->E.analyze_verdict",
+      "u": "C1..C8(core)",
+      "v": "E.analyze_verdict"
+    },
+    {
+      "discord": 1.0,
+      "edge": 13,
+      "harmonic_energy": 3.15544362088e-28,
+      "harmonic_frac_of_total": 8.6926821512e-31,
+      "label": "V1->N2.validate",
+      "u": "V1",
+      "v": "N2.validate"
+    },
+    {
+      "discord": 1.0,
+      "edge": 14,
+      "harmonic_energy": 1.05236016909e-26,
+      "harmonic_frac_of_total": 2.89906382669e-29,
+      "label": "F1->N3.fill",
+      "u": "F1",
+      "v": "N3.fill"
+    },
+    {
+      "discord": 1.0,
+      "edge": 15,
+      "harmonic_energy": 1.05236016909e-26,
+      "harmonic_frac_of_total": 2.89906382669e-29,
+      "label": "F2->N3.fill",
+      "u": "F2",
+      "v": "N3.fill"
+    },
+    {
+      "discord": 1.0,
+      "edge": 35,
+      "harmonic_energy": 2.76934551158e-27,
+      "harmonic_frac_of_total": 7.6290509961e-30,
+      "label": "V1->E.validate_encode(I-1)",
+      "u": "V1",
+      "v": "E.validate_encode(I-1)"
+    },
+    {
+      "discord": 1.0,
+      "edge": 43,
+      "harmonic_energy": 1.54616737423e-26,
+      "harmonic_frac_of_total": 4.25941425409e-29,
+      "label": "V1->G2.flag_soundness",
+      "u": "V1",
+      "v": "G2.flag_soundness"
+    }
+  ],
+  "edges_by_harmonic_energy": [],
+  "energy_xLx": 363.0,
+  "extension": {
+    "boundary_dofs": 22,
+    "boundary_nodes": 22,
+    "converged": true,
+    "energy": 40.6732017574,
+    "h0_relative": 0,
+    "iters": 0,
+    "method": "exact",
+    "note": "values = the minimum-norm minimiser of ||delta x||^2 with x_B fixed; if not unique it is determined only up to H0(X,B;F)",
+    "residual_rel": 3.63950779464e-17,
+    "route": "dense",
+    "unique": true,
+    "uniqueness_rule": "unique iff dim H0(X,B;F) = dim ker L_II = 0 (Hansen-Ghrist Prop 4.1); zero cut: per component c: lambda <= 1e-10 * max(1, ||L0|_c||_bound) (ADR-012/ADR-015)",
+    "values": [
+      {
+        "boundary": false,
+        "id": "ROOT.audit",
+        "value": [
+          2.45227757334
+        ]
+      },
+      {
+        "boundary": false,
+        "id": "G1.determinism",
+        "value": [
+          1.81560597723
+        ]
+      },
+      {
+        "boundary": false,
+        "id": "G2.flag_soundness",
+        "value": [
+          2.93820717406
+        ]
+      },
+      {
+        "boundary": false,
+        "id": "G3.no_false_positives",
+        "value": [
+          3.43383946074
+        ]
+      },
+      {
+        "boundary": false,
+        "id": "G4.baseline_monotone",
+        "value": [
+          1.42262785019
+        ]
+      },
+      {
+        "boundary": false,
+        "id": "G5.fence",
+        "value": [
+          2.45227757334
+        ]
+      },
+      {
+        "boundary": false,
+        "id": "N1.ingest",
+        "value": [
+          2.13394177529
+        ]
+      },
+      {
+        "boundary": false,
+        "id": "N2.validate",
+        "value": [
+          1.72613878667
+        ]
+      },
+      {
+        "boundary": false,
+        "id": "N3.fill",
+        "value": [
+          1.61306939333
+        ]
+      },
+      {
+        "boundary": false,
+        "id": "N4.encode",
+        "value": [
+          3.61306939333
+        ]
+      },
+      {
+        "boundary": false,
+        "id": "N5.analyze",
+        "value": [
+          1.25357671011
+        ]
+      },
+      {
+        "boundary": false,
+        "id": "N6.detect",
+        "value": [
+          3.63603965333
+        ]
+      },
+      {
+        "boundary": false,
+        "id": "N7.verdict",
+        "value": [
+          3.69045551467
+        ]
+      },
+      {
+        "boundary": false,
+        "id": "N8.diff",
+        "value": [
+          2.15075919111
+        ]
+      },
+      {
+        "boundary": false,
+        "id": "E.validate_encode(I-1)",
+        "value": [
+          2.64606905802
+        ]
+      },
+      {
+        "boundary": false,
+        "id": "E.fill_encode",
+        "value": [
+          2.0
+        ]
+      },
+      {
+        "boundary": false,
+        "id": "E.encode_analyze",
+        "value": [
+          3.46910358703
+        ]
+      },
+      {
+        "boundary": false,
+        "id": "E.analyze_detect",
+        "value": [
+          2.0
+        ]
+      },
+      {
+        "boundary": false,
+        "id": "E.analyze_verdict",
+        "value": [
+          2.71691973037
+        ]
+      },
+      {
+        "boundary": false,
+        "id": "E.diff_hash",
+        "value": [
+          1.42262785019
+        ]
+      },
+      {
+        "boundary": true,
+        "id": "V1",
+        "value": [
+          1.0
+        ]
+      },
+      {
+        "boundary": true,
+        "id": "F1",
+        "value": [
+          1.0
+        ]
+      },
+      {
+        "boundary": true,
+        "id": "F2",
+        "value": [
+          1.0
+        ]
+      },
+      {
+        "boundary": true,
+        "id": "F3",
+        "value": [
+          2.0
+        ]
+      },
+      {
+        "boundary": true,
+        "id": "L1",
+        "value": [
+          4.0
+        ]
+      },
+      {
+        "boundary": true,
+        "id": "L3",
+        "value": [
+          4.0
+        ]
+      },
+      {
+        "boundary": true,
+        "id": "L13",
+        "value": [
+          4.0
+        ]
+      },
+      {
+        "boundary": true,
+        "id": "C1..C8(core)",
+        "value": [
+          2.0
+        ]
+      },
+      {
+        "boundary": true,
+        "id": "SH1.euler(open)",
+        "value": [
+          0.0
+        ]
+      },
+      {
+        "boundary": true,
+        "id": "SH2.components(open)",
+        "value": [
+          0.0
+        ]
+      },
+      {
+        "boundary": true,
+        "id": "L8",
+        "value": [
+          4.0
+        ]
+      },
+      {
+        "boundary": true,
+        "id": "L9",
+        "value": [
+          4.0
+        ]
+      },
+      {
+        "boundary": true,
+        "id": "L10",
+        "value": [
+          4.0
+        ]
+      },
+      {
+        "boundary": true,
+        "id": "L11",
+        "value": [
+          4.0
+        ]
+      },
+      {
+        "boundary": true,
+        "id": "L12",
+        "value": [
+          4.0
+        ]
+      },
+      {
+        "boundary": true,
+        "id": "D6.bridge",
+        "value": [
+          3.0
+        ]
+      },
+      {
+        "boundary": true,
+        "id": "L4",
+        "value": [
+          4.0
+        ]
+      },
+      {
+        "boundary": true,
+        "id": "L5",
+        "value": [
+          4.0
+        ]
+      },
+      {
+        "boundary": true,
+        "id": "L6",
+        "value": [
+          4.0
+        ]
+      },
+      {
+        "boundary": true,
+        "id": "L7",
+        "value": [
+          4.0
+        ]
+      },
+      {
+        "boundary": true,
+        "id": "D3.diff_empty",
+        "value": [
+          4.0
+        ]
+      },
+      {
+        "boundary": true,
+        "id": "D2.diff_self(open)",
+        "value": [
+          0.0
+        ]
+      }
+    ]
+  },
+  "format": "frontier-sheaf/report-v1",
+  "h0": {
+    "cut_consistent_with_zero_tol": true,
+    "cut_margin_ratio": 60501113.5413,
+    "dim": 1,
+    "found_zero_by_solver": 0,
+    "known_kernel_dim": 1,
+    "largest_counted_zero": null,
+    "lower_bound_only": false,
+    "method": "exact",
+    "near_zero_ambiguous": false,
+    "smallest_counted_nonzero": {
+      "residual": 3.93478910553e-15,
+      "value": 0.157302895207
+    },
+    "wording": "certified residual: each eigenvalue lies within +-residual of a true eigenvalue (Weyl). The zero/nonzero labelling is a numerical policy (zero_rule), not a geometric kernel certificate; completeness of the Krylov search (no missed eigenvalue below the cut) is NOT certified; known-kernel dims are exact by construction.",
+    "zero_policy": "per_component_eig",
+    "zero_rule": "per component c: lambda <= 1e-10 * max(1, ||L0|_c||_bound) (ADR-012/ADR-015)",
+    "zero_tol": 2.6e-9,
+    "zero_tol_min": 2.6e-9
+  },
+  "h1": {
+    "dim": 15,
+    "method": "exact",
+    "rule": "rank-nullity on a graph: dim C1 - (dim C0 - h0); inherits the h0 cut"
+  },
+  "hodge": {
+    "cert_coclosed": 5.39888011943e-13,
+    "cg_iters": 38,
+    "cochain": "delta x (derived from node data; exact by construction, A9)",
+    "converged": true,
+    "exact_share": 1.0,
+    "harmonic_share": 5.00771054073e-26,
+    "method": "exact",
+    "norm2": 363.0,
+    "null_random_gaussian": {
+      "analytic_expectation_h1_over_dimC1": 0.267857142857,
+      "frac_ge_observed": null,
+      "mean": null,
+      "p05": null,
+      "p95": null,
+      "reps": 0
+    },
+    "null_shuffled_values": {
+      "degenerate": true,
+      "frac_ge_observed": null,
+      "mean": null,
+      "note": "degenerate = every shuffle gives the observed share (e.g. <2 edges per stalk-dim bucket, or a single cycle where shuffling preserves the loop sum): uninformative, not 'not significant'",
+      "p05": null,
+      "p95": null,
+      "reps": 0
+    }
+  },
+  "input": {
+    "components": 1,
+    "dim_C0": 42,
+    "dim_C1": 56,
+    "edges": 56,
+    "has_w": false,
+    "has_x": true,
+    "known_constant_components": 1,
+    "nodes": 42
+  },
+  "method": "exact",
+  "nodes_by_abs_potential": [
+    {
+      "abs_potential": 2.52380952381,
+      "node": "L1"
+    },
+    {
+      "abs_potential": 2.52380952381,
+      "node": "L5"
+    },
+    {
+      "abs_potential": 2.52380952381,
+      "node": "L6"
+    },
+    {
+      "abs_potential": 2.52380952381,
+      "node": "L7"
+    },
+    {
+      "abs_potential": 2.52380952381,
+      "node": "L11"
+    },
+    {
+      "abs_potential": 2.52380952381,
+      "node": "L8"
+    },
+    {
+      "abs_potential": 2.52380952381,
+      "node": "L9"
+    },
+    {
+      "abs_potential": 2.52380952381,
+      "node": "L3"
+    },
+    {
+      "abs_potential": 2.52380952381,
+      "node": "L13"
+    },
+    {
+      "abs_potential": 2.52380952381,
+      "node": "D3.diff_empty"
+    },
+    {
+      "abs_potential": 2.52380952381,
+      "node": "L4"
+    },
+    {
+      "abs_potential": 2.52380952381,
+      "node": "L10"
+    },
+    {
+      "abs_potential": 2.52380952381,
+      "node": "L12"
+    },
+    {
+      "abs_potential": 1.52380952381,
+      "node": "D6.bridge"
+    },
+    {
+      "abs_potential": 1.47619047619,
+      "node": "E.analyze_verdict"
+    },
+    {
+      "abs_potential": 1.47619047619,
+      "node": "N6.detect"
+    },
+    {
+      "abs_potential": 1.47619047619,
+      "node": "N7.verdict"
+    },
+    {
+      "abs_potential": 1.47619047619,
+      "node": "G1.determinism"
+    },
+    {
+      "abs_potential": 1.47619047619,
+      "node": "N4.encode"
+    },
+    {
+      "abs_potential": 1.47619047619,
+      "node": "N3.fill"
+    },
+    {
+      "abs_potential": 1.47619047619,
+      "node": "E.validate_encode(I-1)"
+    },
+    {
+      "abs_potential": 1.47619047619,
+      "node": "E.encode_analyze"
+    },
+    {
+      "abs_potential": 1.47619047619,
+      "node": "N8.diff"
+    },
+    {
+      "abs_potential": 1.47619047619,
+      "node": "N2.validate"
+    },
+    {
+      "abs_potential": 1.47619047619,
+      "node": "SH1.euler(open)"
+    },
+    {
+      "abs_potential": 1.47619047619,
+      "node": "SH2.components(open)"
+    },
+    {
+      "abs_potential": 1.47619047619,
+      "node": "G5.fence"
+    },
+    {
+      "abs_potential": 1.47619047619,
+      "node": "E.analyze_detect"
+    },
+    {
+      "abs_potential": 1.47619047619,
+      "node": "E.diff_hash"
+    },
+    {
+      "abs_potential": 1.47619047619,
+      "node": "D2.diff_self(open)"
+    },
+    {
+      "abs_potential": 1.47619047619,
+      "node": "E.fill_encode"
+    },
+    {
+      "abs_potential": 1.47619047619,
+      "node": "N1.ingest"
+    },
+    {
+      "abs_potential": 1.47619047619,
+      "node": "G4.baseline_monotone"
+    },
+    {
+      "abs_potential": 1.47619047619,
+      "node": "N5.analyze"
+    },
+    {
+      "abs_potential": 1.47619047619,
+      "node": "G2.flag_soundness"
+    },
+    {
+      "abs_potential": 1.47619047619,
+      "node": "ROOT.audit"
+    },
+    {
+      "abs_potential": 1.47619047619,
+      "node": "G3.no_false_positives"
+    },
+    {
+      "abs_potential": 0.52380952381,
+      "node": "C1..C8(core)"
+    },
+    {
+      "abs_potential": 0.52380952381,
+      "node": "F3"
+    },
+    {
+      "abs_potential": 0.47619047619,
+      "node": "V1"
+    },
+    {
+      "abs_potential": 0.47619047619,
+      "node": "F1"
+    },
+    {
+      "abs_potential": 0.47619047619,
+      "node": "F2"
+    }
+  ],
+  "nodes_by_incident_discord": [
+    {
+      "incident_discord": 89.0,
+      "node": "N6.detect"
+    },
+    {
+      "incident_discord": 64.0,
+      "node": "N7.verdict"
+    },
+    {
+      "incident_discord": 48.0,
+      "node": "G3.no_false_positives"
+    },
+    {
+      "incident_discord": 48.0,
+      "node": "N4.encode"
+    },
+    {
+      "incident_discord": 48.0,
+      "node": "L1"
+    },
+    {
+      "incident_discord": 42.0,
+      "node": "G2.flag_soundness"
+    },
+    {
+      "incident_discord": 32.0,
+      "node": "L8"
+    },
+    {
+      "incident_discord": 32.0,
+      "node": "L9"
+    },
+    {
+      "incident_discord": 32.0,
+      "node": "L10"
+    },
+    {
+      "incident_discord": 32.0,
+      "node": "L12"
+    },
+    {
+      "incident_discord": 32.0,
+      "node": "L4"
+    },
+    {
+      "incident_discord": 18.0,
+      "node": "D6.bridge"
+    },
+    {
+      "incident_discord": 17.0,
+      "node": "E.validate_encode(I-1)"
+    },
+    {
+      "incident_discord": 16.0,
+      "node": "N8.diff"
+    },
+    {
+      "incident_discord": 16.0,
+      "node": "E.encode_analyze"
+    },
+    {
+      "incident_discord": 16.0,
+      "node": "L3"
+    },
+    {
+      "incident_discord": 16.0,
+      "node": "L13"
+    },
+    {
+      "incident_discord": 16.0,
+      "node": "L11"
+    },
+    {
+      "incident_discord": 16.0,
+      "node": "L5"
+    },
+    {
+      "incident_discord": 16.0,
+      "node": "L6"
+    },
+    {
+      "incident_discord": 16.0,
+      "node": "L7"
+    },
+    {
+      "incident_discord": 16.0,
+      "node": "D3.diff_empty"
+    },
+    {
+      "incident_discord": 12.0,
+      "node": "C1..C8(core)"
+    },
+    {
+      "incident_discord": 8.0,
+      "node": "F3"
+    },
+    {
+      "incident_discord": 6.0,
+      "node": "N3.fill"
+    },
+    {
+      "incident_discord": 4.0,
+      "node": "N5.analyze"
+    },
+    {
+      "incident_discord": 4.0,
+      "node": "E.fill_encode"
+    },
+    {
+      "incident_discord": 4.0,
+      "node": "E.analyze_detect"
+    },
+    {
+      "incident_discord": 4.0,
+      "node": "E.analyze_verdict"
+    },
+    {
+      "incident_discord": 3.0,
+      "node": "V1"
+    },
+    {
+      "incident_discord": 1.0,
+      "node": "N2.validate"
+    },
+    {
+      "incident_discord": 1.0,
+      "node": "F1"
+    },
+    {
+      "incident_discord": 1.0,
+      "node": "F2"
+    }
+  ],
+  "spectral": {
+    "L0_smallest": [
+      0.0,
+      0.157302895207,
+      0.261979712531,
+      0.284692947899,
+      0.353082229242
+    ],
+    "L1_graph": {
+      "kernel_dim": 15,
+      "mapped_pairs_checked": 5,
+      "max_mapped_residual": 4.72937548846e-14,
+      "nonzero_spectrum": "equals L0 nonzero spectrum (d0^T d0 vs d0 d0^T)"
+    },
+    "converged": true,
+    "gap_k": 0.0683892813431,
+    "inner_cg": null,
+    "lambda_max_bound": 26.0,
+    "method": "exact",
+    "rounds": 1,
+    "solver": "dense-evd",
+    "solver_pairs_residuals": [
+      3.93478910553e-15,
+      8.38441752477e-15,
+      1.18188793566e-14,
+      1.11159189549e-14,
+      4.10753998007e-15
+    ],
+    "spectral_gap": 0.157302895207
+  }
+}

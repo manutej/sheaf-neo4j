@@ -1,0 +1,9 @@
+{"format": "frontier-sheaf/boundary-v1",
+ "boundary": [
+  {"node":"V1","value":[1]},{"node":"F1","value":[1]},{"node":"F2","value":[1]},{"node":"F3","value":[2]},
+  {"node":"L1","value":[4]},{"node":"L3","value":[4]},{"node":"L13","value":[4]},
+  {"node":"C1..C8(core)","value":[2]},{"node":"SH1.euler(open)","value":[0]},{"node":"SH2.components(open)","value":[0]},
+  {"node":"L8","value":[4]},{"node":"L9","value":[4]},{"node":"L10","value":[4]},{"node":"L11","value":[4]},{"node":"L12","value":[4]},{"node":"D6.bridge","value":[3]},
+  {"node":"L4","value":[4]},{"node":"L5","value":[4]},{"node":"L6","value":[4]},{"node":"L7","value":[4]},
+  {"node":"D3.diff_empty","value":[4]},{"node":"D2.diff_self(open)","value":[0]}
+ ]}

@@ -1,0 +1,279 @@
+{
+ "_tool": {
+  "binary": "/home/claude/sheaf-core/target/release/sheaf",
+  "wall_s": 0.0058
+ },
+ "assumptions": [
+  "A1-A8 of docs/rust-cohomology-design.md",
+  "A9 w := delta x when only x is given (harmonic share 0 by construction)",
+  "A10 v1 is graph-only (no 2-cells): no coexact part",
+  "A11 potential = minimum-norm solution of L0 x = d0^T w (orthogonal to H0); it is in node-stalk units, so with raw-unit stalks and scaling maps prefer nodes_by_incident_discord"
+ ],
+ "edges_by_discord": [
+  {
+   "discord": 16900.0,
+   "edge": 16,
+   "harmonic_energy": 15223.5925912,
+   "harmonic_frac_of_total": 0.307858293048,
+   "label": "erp~sheet:acct5",
+   "u": "erp:acct5",
+   "v": "sheet:acct5"
+  },
+  {
+   "discord": 14400.0,
+   "edge": 15,
+   "harmonic_energy": 15223.5925912,
+   "harmonic_frac_of_total": 0.307858293048,
+   "label": "crm~erp:acct5",
+   "u": "crm:acct5",
+   "v": "erp:acct5"
+  },
+  {
+   "discord": 12100.0,
+   "edge": 17,
+   "harmonic_energy": 12885.2487692,
+   "harmonic_frac_of_total": 0.260571259236,
+   "label": "sheet~crm:acct5",
+   "u": "sheet:acct5",
+   "v": "crm:acct5"
+  },
+  {
+   "discord": 3025.0,
+   "edge": 21,
+   "harmonic_energy": 2.01948391737e-28,
+   "harmonic_frac_of_total": 4.08389063168e-33,
+   "label": "crm~erp:acct7",
+   "u": "crm:acct7",
+   "v": "erp:acct7"
+  },
+  {
+   "discord": 3025.0,
+   "edge": 22,
+   "harmonic_energy": 2.01948391737e-28,
+   "harmonic_frac_of_total": 4.08389063168e-33,
+   "label": "erp~sheet:acct7",
+   "u": "erp:acct7",
+   "v": "sheet:acct7"
+  }
+ ],
+ "edges_by_harmonic_energy": [
+  {
+   "discord": 14400.0,
+   "edge": 15,
+   "harmonic_energy": 15223.5925912,
+   "harmonic_frac_of_total": 0.307858293048,
+   "label": "crm~erp:acct5",
+   "u": "crm:acct5",
+   "v": "erp:acct5"
+  },
+  {
+   "discord": 16900.0,
+   "edge": 16,
+   "harmonic_energy": 15223.5925912,
+   "harmonic_frac_of_total": 0.307858293048,
+   "label": "erp~sheet:acct5",
+   "u": "erp:acct5",
+   "v": "sheet:acct5"
+  },
+  {
+   "discord": 12100.0,
+   "edge": 17,
+   "harmonic_energy": 12885.2487692,
+   "harmonic_frac_of_total": 0.260571259236,
+   "label": "sheet~crm:acct5",
+   "u": "sheet:acct5",
+   "v": "crm:acct5"
+  }
+ ],
+ "format": "frontier-sheaf/report-v1",
+ "h0": {
+  "cut_consistent_with_zero_tol": true,
+  "cut_margin_ratio": 91230769.2308,
+  "dim": 16,
+  "found_zero_by_solver": 16,
+  "known_kernel_dim": 0,
+  "largest_counted_zero": {
+   "residual": 4.80461786614e-14,
+   "value": 3.39672667459e-14
+  },
+  "lower_bound_only": false,
+  "method": "exact",
+  "near_zero_ambiguous": false,
+  "smallest_counted_nonzero": {
+   "residual": 2.22044604925e-16,
+   "value": 2.8464
+  },
+  "wording": "certified residual: each eigenvalue lies within +-residual of a true eigenvalue (Weyl). The zero/nonzero labelling is a numerical policy (zero_rule), not a geometric kernel certificate; completeness of the Krylov search (no missed eigenvalue below the cut) is NOT certified; known-kernel dims are exact by construction.",
+  "zero_policy": "per_component_eig",
+  "zero_rule": "per component c: lambda <= 1e-10 * max(1, ||L0|_c||_bound) (ADR-012/ADR-015)",
+  "zero_tol": 3.12e-08,
+  "zero_tol_min": 3.12e-08
+ },
+ "h1": {
+  "dim": 16,
+  "method": "exact",
+  "rule": "rank-nullity on a graph: dim C1 - (dim C0 - h0); inherits the h0 cut"
+ },
+ "hodge": {
+  "cert_coclosed": 1.52475481924e-16,
+  "cg_iters": 1,
+  "cochain": "w (given edge cochain)",
+  "converged": true,
+  "exact_share": 0.123712154668,
+  "harmonic_share": 0.876287845332,
+  "method": "exact",
+  "norm2": 49450.0,
+  "null_random_gaussian": {
+   "analytic_expectation_h1_over_dimC1": 0.333333333333,
+   "frac_ge_observed": 0.0,
+   "mean": 0.328261106024,
+   "p05": 0.18007115771,
+   "p95": 0.469726844363,
+   "reps": 40
+  },
+  "null_shuffled_values": {
+   "degenerate": false,
+   "frac_ge_observed": 0.0,
+   "mean": 0.395024513607,
+   "note": "degenerate = every shuffle gives the observed share (e.g. <2 edges per stalk-dim bucket, or a single cycle where shuffling preserves the loop sum): uninformative, not 'not significant'",
+   "p05": 0.246424554302,
+   "p95": 0.62550165366,
+   "reps": 40
+  }
+ },
+ "input": {
+  "components": 8,
+  "dim_C0": 48,
+  "dim_C1": 48,
+  "edges": 24,
+  "has_w": true,
+  "has_x": false,
+  "known_constant_components": 0,
+  "nodes": 24
+ },
+ "method": "exact",
+ "nodes_by_abs_potential": [
+  {
+   "abs_potential": 38.6453063519,
+   "node": "erp:acct7"
+  },
+  {
+   "abs_potential": 17.7768409219,
+   "node": "crm:acct7"
+  },
+  {
+   "abs_potential": 17.7768409219,
+   "node": "sheet:acct7"
+  },
+  {
+   "abs_potential": 3.51320966835,
+   "node": "erp:acct5"
+  },
+  {
+   "abs_potential": 3.37268128162,
+   "node": "sheet:acct5"
+  },
+  {
+   "abs_potential": 0.140528386734,
+   "node": "crm:acct5"
+  }
+ ],
+ "nodes_by_incident_discord": [
+  {
+   "incident_discord": 31300.0,
+   "node": "erp:acct5"
+  },
+  {
+   "incident_discord": 29000.0,
+   "node": "sheet:acct5"
+  },
+  {
+   "incident_discord": 26500.0,
+   "node": "crm:acct5"
+  },
+  {
+   "incident_discord": 6050.0,
+   "node": "erp:acct7"
+  },
+  {
+   "incident_discord": 3025.0,
+   "node": "crm:acct7"
+  },
+  {
+   "incident_discord": 3025.0,
+   "node": "sheet:acct7"
+  }
+ ],
+ "spectral": {
+  "L0_smallest": [
+   -1.71216049247e-16,
+   -1.71216049247e-16,
+   -1.71216049247e-16,
+   -1.71216049247e-16,
+   -1.71216049247e-16,
+   -1.71216049247e-16,
+   -1.71216049247e-16
+  ],
+  "L1_graph": {
+   "kernel_dim": 16,
+   "mapped_pairs_checked": 7,
+   "max_mapped_residual": 5.82464761545e-14,
+   "nonzero_spectrum": "equals L0 nonzero spectrum (d0^T d0 vs d0 d0^T)"
+  },
+  "converged": true,
+  "gap_k": 0.0,
+  "inner_cg": null,
+  "lambda_max_bound": 312.0,
+  "method": "exact",
+  "rounds": 1,
+  "solver": "dense-evd",
+  "solver_pairs_residuals": [
+   4.80461786614e-14,
+   4.80461786614e-14,
+   4.80461786614e-14,
+   4.80461786614e-14,
+   4.80461786614e-14,
+   4.80461786614e-14,
+   4.80461786614e-14,
+   2.22044604925e-16,
+   6.14739285677e-15,
+   2.22044604925e-16,
+   6.14739285677e-15,
+   2.22044604925e-16,
+   6.14739285677e-15,
+   2.22044604925e-16
+  ],
+  "spectral_gap": 2.8464
+ },
+ "verdict": {
+  "certified": true,
+  "discord_nodes": [
+   "erp:acct5",
+   "sheet:acct5",
+   "crm:acct5",
+   "erp:acct7",
+   "crm:acct7"
+  ],
+  "exact_share": 0.123712154668,
+  "global_sections_exist": true,
+  "h0_ambiguous": false,
+  "h0_dim": 16,
+  "harmonic_above_null_p95": true,
+  "harmonic_share": 0.876287845332,
+  "kind": "mixed",
+  "null_p95": 0.62550165366,
+  "suspect_nodes": [
+   "erp:acct7",
+   "crm:acct7",
+   "sheet:acct7",
+   "erp:acct5",
+   "sheet:acct5"
+  ],
+  "top_edges": [
+   "crm~erp:acct5",
+   "erp~sheet:acct5",
+   "sheet~crm:acct5"
+  ],
+  "wording": "certified residual; numerical policy, not a proof"
+ }
+}

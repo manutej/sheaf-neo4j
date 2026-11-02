@@ -1,0 +1,28 @@
+# sheaf-audit — Product 1 (memory integrity audit) runtime in Rust. Links sheaf-cli as a library (no subprocess), one
+# module per node of bend/ONTOLOGY.md. The core (../../../sheaf-core) is read-only; this crate lives outside its workspace.
+[package]
+name = "sheaf-audit"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85.1"
+license = "MIT"
+publish = false
+
+[lib]
+name = "sheaf_audit"
+path = "src/lib.rs"
+
+[[bin]]
+name = "sheaf-audit"
+path = "src/main.rs"
+
+[dependencies]
+sheaf-cli = { path = "../../../sheaf-core/crates/sheaf-cli" }
+# pinned to the core's versions so the typed Report is one type, not two
+serde = { version = "=1.0.219", features = ["derive"] }
+serde_json = "=1.0.140"
+faer = { version = "0.24", default-features = false, features = ["std", "linalg", "sparse", "rayon"] }
+sha2 = "0.10"
+
+[profile.release]
+debug = false

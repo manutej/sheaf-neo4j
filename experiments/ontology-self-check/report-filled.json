@@ -1,0 +1,898 @@
+{
+  "assumptions": [
+    "A1-A8 of docs/rust-cohomology-design.md",
+    "A9 w := delta x when only x is given (harmonic share 0 by construction)",
+    "A10 v1 is graph-only (no 2-cells): no coexact part",
+    "A11 potential = minimum-norm solution of L0 x = d0^T w (orthogonal to H0); it is in node-stalk units, so with raw-unit stalks and scaling maps prefer nodes_by_incident_discord"
+  ],
+  "edges_by_discord": [
+    {
+      "discord": 4.62576509814,
+      "edge": 34,
+      "harmonic_energy": 3.47887659202e-28,
+      "harmonic_frac_of_total": 8.55324007383e-30,
+      "label": "D2.diff_self(open)->N8.diff",
+      "u": "D2.diff_self(open)",
+      "v": "N8.diff"
+    },
+    {
+      "discord": 3.75664704958,
+      "edge": 43,
+      "harmonic_energy": 3.64650953438e-28,
+      "harmonic_frac_of_total": 8.96538599576e-30,
+      "label": "V1->G2.flag_soundness",
+      "u": "V1",
+      "v": "G2.flag_soundness"
+    },
+    {
+      "discord": 3.41969156926,
+      "edge": 33,
+      "harmonic_energy": 7.58095329917e-28,
+      "harmonic_frac_of_total": 1.86386932221e-29,
+      "label": "D3.diff_empty->N8.diff",
+      "u": "D3.diff_empty",
+      "v": "N8.diff"
+    },
+    {
+      "discord": 2.70954334377,
+      "edge": 35,
+      "harmonic_energy": 3.28185858095e-27,
+      "harmonic_frac_of_total": 8.06884739618e-29,
+      "label": "V1->E.validate_encode(I-1)",
+      "u": "V1",
+      "v": "E.validate_encode(I-1)"
+    },
+    {
+      "discord": 2.02387000014,
+      "edge": 53,
+      "harmonic_energy": 1.63313928903e-27,
+      "harmonic_frac_of_total": 4.01527103466e-29,
+      "label": "D2.diff_self(open)->G4.baseline_monotone",
+      "u": "D2.diff_self(open)",
+      "v": "G4.baseline_monotone"
+    },
+    {
+      "discord": 1.83312899565,
+      "edge": 36,
+      "harmonic_energy": 6.28372084434e-27,
+      "harmonic_frac_of_total": 1.54492898834e-28,
+      "label": "L1->E.validate_encode(I-1)",
+      "u": "L1",
+      "v": "E.validate_encode(I-1)"
+    },
+    {
+      "discord": 1.57145456813,
+      "edge": 21,
+      "harmonic_energy": 2.78073962128e-26,
+      "harmonic_frac_of_total": 6.83678565034e-28,
+      "label": "SH1.euler(open)->N5.analyze",
+      "u": "SH1.euler(open)",
+      "v": "N5.analyze"
+    },
+    {
+      "discord": 1.57145456813,
+      "edge": 22,
+      "harmonic_energy": 2.78073962128e-26,
+      "harmonic_frac_of_total": 6.83678565034e-28,
+      "label": "SH2.components(open)->N5.analyze",
+      "u": "SH2.components(open)",
+      "v": "N5.analyze"
+    },
+    {
+      "discord": 1.5330846144,
+      "edge": 11,
+      "harmonic_energy": 1.81659382292e-26,
+      "harmonic_frac_of_total": 4.46631625845e-28,
+      "label": "N7.verdict->ROOT.audit",
+      "u": "N7.verdict",
+      "v": "ROOT.audit"
+    },
+    {
+      "discord": 1.43688375951,
+      "edge": 9,
+      "harmonic_energy": 5.69952004022e-27,
+      "harmonic_frac_of_total": 1.40129613455e-28,
+      "label": "N5.analyze->ROOT.audit",
+      "u": "N5.analyze",
+      "v": "ROOT.audit"
+    },
+    {
+      "discord": 1.40129266202,
+      "edge": 10,
+      "harmonic_energy": 1.50775477853e-26,
+      "harmonic_frac_of_total": 3.706998007e-28,
+      "label": "N6.detect->ROOT.audit",
+      "u": "N6.detect",
+      "v": "ROOT.audit"
+    },
+    {
+      "discord": 1.34743764936,
+      "edge": 8,
+      "harmonic_energy": 1.31274343238e-26,
+      "harmonic_frac_of_total": 3.22753895847e-28,
+      "label": "N4.encode->ROOT.audit",
+      "u": "N4.encode",
+      "v": "ROOT.audit"
+    },
+    {
+      "discord": 1.12740400522,
+      "edge": 47,
+      "harmonic_energy": 9.66354608896e-28,
+      "harmonic_frac_of_total": 2.37590002051e-29,
+      "label": "L8->G2.flag_soundness",
+      "u": "L8",
+      "v": "G2.flag_soundness"
+    },
+    {
+      "discord": 1.12740400522,
+      "edge": 48,
+      "harmonic_energy": 9.66354608896e-28,
+      "harmonic_frac_of_total": 2.37590002051e-29,
+      "label": "L9->G2.flag_soundness",
+      "u": "L9",
+      "v": "G2.flag_soundness"
+    },
+    {
+      "discord": 1.06017855238,
+      "edge": 3,
+      "harmonic_energy": 7.21857032084e-28,
+      "harmonic_frac_of_total": 1.77477307144e-29,
+      "label": "G4.baseline_monotone->ROOT.audit",
+      "u": "G4.baseline_monotone",
+      "v": "ROOT.audit"
+    },
+    {
+      "discord": 0.963463738796,
+      "edge": 2,
+      "harmonic_energy": 9.3418498444e-26,
+      "harmonic_frac_of_total": 2.29680709675e-27,
+      "label": "G3.no_false_positives->ROOT.audit",
+      "u": "G3.no_false_positives",
+      "v": "ROOT.audit"
+    },
+    {
+      "discord": 0.704270369396,
+      "edge": 7,
+      "harmonic_energy": 1.26985035325e-26,
+      "harmonic_frac_of_total": 3.1220811207e-28,
+      "label": "N3.fill->ROOT.audit",
+      "u": "N3.fill",
+      "v": "ROOT.audit"
+    },
+    {
+      "discord": 0.55714772769,
+      "edge": 20,
+      "harmonic_energy": 2.40554381621e-26,
+      "harmonic_frac_of_total": 5.91432125399e-28,
+      "label": "C1..C8(core)->N5.analyze",
+      "u": "C1..C8(core)",
+      "v": "N5.analyze"
+    },
+    {
+      "discord": 0.527277537507,
+      "edge": 6,
+      "harmonic_energy": 7.63431234384e-27,
+      "harmonic_frac_of_total": 1.87698829056e-28,
+      "label": "N2.validate->ROOT.audit",
+      "u": "N2.validate",
+      "v": "ROOT.audit"
+    },
+    {
+      "discord": 0.527277537507,
+      "edge": 13,
+      "harmonic_energy": 1.68742278007e-27,
+      "harmonic_frac_of_total": 4.14873358173e-29,
+      "label": "V1->N2.validate",
+      "u": "V1",
+      "v": "N2.validate"
+    },
+    {
+      "discord": 0.513973899794,
+      "edge": 40,
+      "harmonic_energy": 5.6326640785e-27,
+      "harmonic_frac_of_total": 1.38485878542e-28,
+      "label": "C1..C8(core)->E.analyze_verdict",
+      "u": "C1..C8(core)",
+      "v": "E.analyze_verdict"
+    },
+    {
+      "discord": 0.513973899794,
+      "edge": 52,
+      "harmonic_energy": 2.11772483346e-25,
+      "harmonic_frac_of_total": 5.20668337371e-27,
+      "label": "E.analyze_verdict->G3.no_false_positives",
+      "u": "E.analyze_verdict",
+      "v": "G3.no_false_positives"
+    },
+    {
+      "discord": 0.405350721293,
+      "edge": 0,
+      "harmonic_energy": 3.7532830905e-26,
+      "harmonic_frac_of_total": 9.22790173463e-28,
+      "label": "G1.determinism->ROOT.audit",
+      "u": "G1.determinism",
+      "v": "ROOT.audit"
+    },
+    {
+      "discord": 0.404546440608,
+      "edge": 28,
+      "harmonic_energy": 4.20383976392e-27,
+      "harmonic_frac_of_total": 1.03356499668e-28,
+      "label": "D6.bridge->N6.detect",
+      "u": "D6.bridge",
+      "v": "N6.detect"
+    },
+    {
+      "discord": 0.375854081038,
+      "edge": 14,
+      "harmonic_energy": 3.48854013811e-27,
+      "harmonic_frac_of_total": 8.57699907404e-29,
+      "label": "F1->N3.fill",
+      "u": "F1",
+      "v": "N3.fill"
+    },
+    {
+      "discord": 0.375854081038,
+      "edge": 15,
+      "harmonic_energy": 3.48854013811e-27,
+      "harmonic_frac_of_total": 8.57699907404e-29,
+      "label": "F2->N3.fill",
+      "u": "F2",
+      "v": "N3.fill"
+    },
+    {
+      "discord": 0.320537756215,
+      "edge": 49,
+      "harmonic_energy": 2.01378489036e-25,
+      "harmonic_frac_of_total": 4.95113441616e-27,
+      "label": "L10->G3.no_false_positives",
+      "u": "L10",
+      "v": "G3.no_false_positives"
+    },
+    {
+      "discord": 0.320537756215,
+      "edge": 50,
+      "harmonic_energy": 2.01378489036e-25,
+      "harmonic_frac_of_total": 4.95113441616e-27,
+      "label": "L12->G3.no_false_positives",
+      "u": "L12",
+      "v": "G3.no_false_positives"
+    },
+    {
+      "discord": 0.320537756215,
+      "edge": 51,
+      "harmonic_energy": 2.64458518727e-25,
+      "harmonic_frac_of_total": 6.50203345939e-27,
+      "label": "L4->G3.no_false_positives",
+      "u": "L4",
+      "v": "G3.no_false_positives"
+    },
+    {
+      "discord": 0.315876897099,
+      "edge": 41,
+      "harmonic_energy": 7.25440925784e-26,
+      "harmonic_frac_of_total": 1.78358450881e-27,
+      "label": "N5.analyze->G1.determinism",
+      "u": "N5.analyze",
+      "v": "G1.determinism"
+    },
+    {
+      "discord": 0.281851001304,
+      "edge": 45,
+      "harmonic_energy": 3.15588735514e-27,
+      "harmonic_frac_of_total": 7.75913185779e-29,
+      "label": "E.encode_analyze->G2.flag_soundness",
+      "u": "E.encode_analyze",
+      "v": "G2.flag_soundness"
+    },
+    {
+      "discord": 0.281851001304,
+      "edge": 38,
+      "harmonic_energy": 3.50166727661e-27,
+      "harmonic_frac_of_total": 8.60927373631e-29,
+      "label": "L1->E.encode_analyze",
+      "u": "L1",
+      "v": "E.encode_analyze"
+    },
+    {
+      "discord": 0.236127576856,
+      "edge": 1,
+      "harmonic_energy": 7.45917289693e-28,
+      "harmonic_frac_of_total": 1.83392813318e-29,
+      "label": "G2.flag_soundness->ROOT.audit",
+      "u": "G2.flag_soundness",
+      "v": "ROOT.audit"
+    },
+    {
+      "discord": 0.154431808332,
+      "edge": 54,
+      "harmonic_energy": 2.78814998341e-26,
+      "harmonic_frac_of_total": 6.85500492448e-28,
+      "label": "G1.determinism->G4.baseline_monotone",
+      "u": "G1.determinism",
+      "v": "G4.baseline_monotone"
+    },
+    {
+      "discord": 0.149715294378,
+      "edge": 16,
+      "harmonic_energy": 3.87923582738e-27,
+      "harmonic_frac_of_total": 9.53757181575e-29,
+      "label": "F3->N3.fill",
+      "u": "F3",
+      "v": "N3.fill"
+    },
+    {
+      "discord": 0.149715294378,
+      "edge": 17,
+      "harmonic_energy": 8.12704226081e-27,
+      "harmonic_frac_of_total": 1.99813191725e-28,
+      "label": "L1->N4.encode",
+      "u": "L1",
+      "v": "N4.encode"
+    },
+    {
+      "discord": 0.149715294378,
+      "edge": 18,
+      "harmonic_energy": 3.72860037233e-27,
+      "harmonic_frac_of_total": 9.16721627811e-29,
+      "label": "L3->N4.encode",
+      "u": "L3",
+      "v": "N4.encode"
+    },
+    {
+      "discord": 0.149715294378,
+      "edge": 19,
+      "harmonic_energy": 3.72860037233e-27,
+      "harmonic_frac_of_total": 9.16721627811e-29,
+      "label": "L13->N4.encode",
+      "u": "L13",
+      "v": "N4.encode"
+    },
+    {
+      "discord": 0.132467133948,
+      "edge": 23,
+      "harmonic_energy": 4.14645013307e-27,
+      "harmonic_frac_of_total": 1.01945505982e-28,
+      "label": "L8->N6.detect",
+      "u": "L8",
+      "v": "N6.detect"
+    },
+    {
+      "discord": 0.132467133948,
+      "edge": 24,
+      "harmonic_energy": 4.14645013307e-27,
+      "harmonic_frac_of_total": 1.01945505982e-28,
+      "label": "L9->N6.detect",
+      "u": "L9",
+      "v": "N6.detect"
+    },
+    {
+      "discord": 0.132467133948,
+      "edge": 25,
+      "harmonic_energy": 4.17307418862e-28,
+      "harmonic_frac_of_total": 1.02600090682e-29,
+      "label": "L10->N6.detect",
+      "u": "L10",
+      "v": "N6.detect"
+    },
+    {
+      "discord": 0.132467133948,
+      "edge": 26,
+      "harmonic_energy": 5.01720466101e-27,
+      "harmonic_frac_of_total": 1.23354062238e-28,
+      "label": "L11->N6.detect",
+      "u": "L11",
+      "v": "N6.detect"
+    },
+    {
+      "discord": 0.132467133948,
+      "edge": 27,
+      "harmonic_energy": 4.17307418862e-28,
+      "harmonic_frac_of_total": 1.02600090682e-29,
+      "label": "L12->N6.detect",
+      "u": "L12",
+      "v": "N6.detect"
+    },
+    {
+      "discord": 0.101337680326,
+      "edge": 42,
+      "harmonic_energy": 2.15092909829e-26,
+      "harmonic_frac_of_total": 5.28832008634e-28,
+      "label": "N1.ingest->G1.determinism",
+      "u": "N1.ingest",
+      "v": "G1.determinism"
+    },
+    {
+      "discord": 0.10133768032,
+      "edge": 5,
+      "harmonic_energy": 2.21591028277e-27,
+      "harmonic_frac_of_total": 5.44808421029e-29,
+      "label": "N1.ingest->ROOT.audit",
+      "u": "N1.ingest",
+      "v": "ROOT.audit"
+    },
+    {
+      "discord": 0.0958177883982,
+      "edge": 29,
+      "harmonic_energy": 1.17994313633e-25,
+      "harmonic_frac_of_total": 2.90103332254e-27,
+      "label": "L4->N7.verdict",
+      "u": "L4",
+      "v": "N7.verdict"
+    },
+    {
+      "discord": 0.0958177883982,
+      "edge": 30,
+      "harmonic_energy": 5.65534875991e-26,
+      "harmonic_frac_of_total": 1.3904360895e-27,
+      "label": "L5->N7.verdict",
+      "u": "L5",
+      "v": "N7.verdict"
+    },
+    {
+      "discord": 0.0958177883982,
+      "edge": 31,
+      "harmonic_energy": 5.65534875991e-26,
+      "harmonic_frac_of_total": 1.3904360895e-27,
+      "label": "L6->N7.verdict",
+      "u": "L6",
+      "v": "N7.verdict"
+    },
+    {
+      "discord": 0.0958177883982,
+      "edge": 32,
+      "harmonic_energy": 5.65534875991e-26,
+      "harmonic_frac_of_total": 1.3904360895e-27,
+      "label": "L7->N7.verdict",
+      "u": "L7",
+      "v": "N7.verdict"
+    },
+    {
+      "discord": 0.0909133348226,
+      "edge": 12,
+      "harmonic_energy": 7.38418180713e-27,
+      "harmonic_frac_of_total": 1.81549066414e-28,
+      "label": "N8.diff->ROOT.audit",
+      "u": "N8.diff",
+      "v": "ROOT.audit"
+    },
+    {
+      "discord": 0.0853446788434,
+      "edge": 44,
+      "harmonic_energy": 5.82593808177e-27,
+      "harmonic_frac_of_total": 1.43237754345e-28,
+      "label": "E.validate_encode(I-1)->G2.flag_soundness",
+      "u": "E.validate_encode(I-1)",
+      "v": "G2.flag_soundness"
+    },
+    {
+      "discord": 0.00381835333765,
+      "edge": 46,
+      "harmonic_energy": 9.28763537869e-28,
+      "harmonic_frac_of_total": 2.28347781276e-29,
+      "label": "D6.bridge->G2.flag_soundness",
+      "u": "D6.bridge",
+      "v": "G2.flag_soundness"
+    }
+  ],
+  "edges_by_harmonic_energy": [],
+  "energy_xLx": 40.6732017574,
+  "format": "frontier-sheaf/report-v1",
+  "h0": {
+    "cut_consistent_with_zero_tol": true,
+    "cut_margin_ratio": 60501113.5413,
+    "dim": 1,
+    "found_zero_by_solver": 0,
+    "known_kernel_dim": 1,
+    "largest_counted_zero": null,
+    "lower_bound_only": false,
+    "method": "exact",
+    "near_zero_ambiguous": false,
+    "smallest_counted_nonzero": {
+      "residual": 3.93478910553e-15,
+      "value": 0.157302895207
+    },
+    "wording": "certified residual: each eigenvalue lies within +-residual of a true eigenvalue (Weyl). The zero/nonzero labelling is a numerical policy (zero_rule), not a geometric kernel certificate; completeness of the Krylov search (no missed eigenvalue below the cut) is NOT certified; known-kernel dims are exact by construction.",
+    "zero_policy": "per_component_eig",
+    "zero_rule": "per component c: lambda <= 1e-10 * max(1, ||L0|_c||_bound) (ADR-012/ADR-015)",
+    "zero_tol": 2.6e-9,
+    "zero_tol_min": 2.6e-9
+  },
+  "h1": {
+    "dim": 15,
+    "method": "exact",
+    "rule": "rank-nullity on a graph: dim C1 - (dim C0 - h0); inherits the h0 cut"
+  },
+  "hodge": {
+    "cert_coclosed": 4.9363577192e-13,
+    "cg_iters": 39,
+    "cochain": "delta x (derived from node data; exact by construction, A9)",
+    "converged": true,
+    "exact_share": 1.0,
+    "harmonic_share": 4.10888086096e-26,
+    "method": "exact",
+    "norm2": 40.6732017574,
+    "null_random_gaussian": {
+      "analytic_expectation_h1_over_dimC1": 0.267857142857,
+      "frac_ge_observed": null,
+      "mean": null,
+      "p05": null,
+      "p95": null,
+      "reps": 0
+    },
+    "null_shuffled_values": {
+      "degenerate": true,
+      "frac_ge_observed": null,
+      "mean": null,
+      "note": "degenerate = every shuffle gives the observed share (e.g. <2 edges per stalk-dim bucket, or a single cycle where shuffling preserves the loop sum): uninformative, not 'not significant'",
+      "p05": null,
+      "p95": null,
+      "reps": 0
+    }
+  },
+  "input": {
+    "components": 1,
+    "dim_C0": 42,
+    "dim_C1": 56,
+    "edges": 56,
+    "has_w": false,
+    "has_x": true,
+    "known_constant_components": 1,
+    "nodes": 42
+  },
+  "method": "exact",
+  "nodes_by_abs_potential": [
+    {
+      "abs_potential": 2.63301443458,
+      "node": "D2.diff_self(open)"
+    },
+    {
+      "abs_potential": 2.63301443458,
+      "node": "SH1.euler(open)"
+    },
+    {
+      "abs_potential": 2.63301443458,
+      "node": "SH2.components(open)"
+    },
+    {
+      "abs_potential": 1.63301443458,
+      "node": "V1"
+    },
+    {
+      "abs_potential": 1.63301443458,
+      "node": "F1"
+    },
+    {
+      "abs_potential": 1.63301443458,
+      "node": "F2"
+    },
+    {
+      "abs_potential": 1.37943772447,
+      "node": "N5.analyze"
+    },
+    {
+      "abs_potential": 1.36698556542,
+      "node": "L4"
+    },
+    {
+      "abs_potential": 1.36698556542,
+      "node": "L10"
+    },
+    {
+      "abs_potential": 1.36698556542,
+      "node": "L12"
+    },
+    {
+      "abs_potential": 1.36698556542,
+      "node": "L5"
+    },
+    {
+      "abs_potential": 1.36698556542,
+      "node": "L6"
+    },
+    {
+      "abs_potential": 1.36698556542,
+      "node": "L7"
+    },
+    {
+      "abs_potential": 1.36698556542,
+      "node": "L8"
+    },
+    {
+      "abs_potential": 1.36698556542,
+      "node": "L9"
+    },
+    {
+      "abs_potential": 1.36698556542,
+      "node": "D3.diff_empty"
+    },
+    {
+      "abs_potential": 1.36698556542,
+      "node": "L3"
+    },
+    {
+      "abs_potential": 1.36698556542,
+      "node": "L13"
+    },
+    {
+      "abs_potential": 1.36698556542,
+      "node": "L11"
+    },
+    {
+      "abs_potential": 1.36698556542,
+      "node": "L1"
+    },
+    {
+      "abs_potential": 1.21038658439,
+      "node": "G4.baseline_monotone"
+    },
+    {
+      "abs_potential": 1.21038658439,
+      "node": "E.diff_hash"
+    },
+    {
+      "abs_potential": 1.05744108009,
+      "node": "N7.verdict"
+    },
+    {
+      "abs_potential": 1.01994504125,
+      "node": "N3.fill"
+    },
+    {
+      "abs_potential": 1.00302521875,
+      "node": "N6.detect"
+    },
+    {
+      "abs_potential": 0.98005495875,
+      "node": "N4.encode"
+    },
+    {
+      "abs_potential": 0.90687564791,
+      "node": "N2.validate"
+    },
+    {
+      "abs_potential": 0.83608915245,
+      "node": "E.encode_analyze"
+    },
+    {
+      "abs_potential": 0.81740845735,
+      "node": "G1.determinism"
+    },
+    {
+      "abs_potential": 0.80082502616,
+      "node": "G3.no_false_positives"
+    },
+    {
+      "abs_potential": 0.63301443458,
+      "node": "F3"
+    },
+    {
+      "abs_potential": 0.63301443458,
+      "node": "E.analyze_detect"
+    },
+    {
+      "abs_potential": 0.63301443458,
+      "node": "E.fill_encode"
+    },
+    {
+      "abs_potential": 0.63301443458,
+      "node": "C1..C8(core)"
+    },
+    {
+      "abs_potential": 0.49907265929,
+      "node": "N1.ingest"
+    },
+    {
+      "abs_potential": 0.48225524347,
+      "node": "N8.diff"
+    },
+    {
+      "abs_potential": 0.36698556542,
+      "node": "D6.bridge"
+    },
+    {
+      "abs_potential": 0.30519273948,
+      "node": "G2.flag_soundness"
+    },
+    {
+      "abs_potential": 0.18073686124,
+      "node": "ROOT.audit"
+    },
+    {
+      "abs_potential": 0.18073686124,
+      "node": "G5.fence"
+    },
+    {
+      "abs_potential": 0.0839052957903,
+      "node": "E.analyze_verdict"
+    },
+    {
+      "abs_potential": 0.0130546234403,
+      "node": "E.validate_encode(I-1)"
+    }
+  ],
+  "nodes_by_incident_discord": [
+    {
+      "incident_discord": 9.80761819666,
+      "node": "ROOT.audit"
+    },
+    {
+      "incident_discord": 8.13637000223,
+      "node": "N8.diff"
+    },
+    {
+      "incident_discord": 6.99346793086,
+      "node": "V1"
+    },
+    {
+      "incident_discord": 6.64963509828,
+      "node": "D2.diff_self(open)"
+    },
+    {
+      "incident_discord": 6.61859667035,
+      "node": "G2.flag_soundness"
+    },
+    {
+      "incident_discord": 5.45281752056,
+      "node": "N5.analyze"
+    },
+    {
+      "incident_discord": 4.62801701827,
+      "node": "E.validate_encode(I-1)"
+    },
+    {
+      "incident_discord": 3.41969156926,
+      "node": "D3.diff_empty"
+    },
+    {
+      "incident_discord": 3.23848036085,
+      "node": "G4.baseline_monotone"
+    },
+    {
+      "incident_discord": 2.46817477237,
+      "node": "N6.detect"
+    },
+    {
+      "incident_discord": 2.43905090724,
+      "node": "G3.no_false_positives"
+    },
+    {
+      "incident_discord": 2.26469529133,
+      "node": "L1"
+    },
+    {
+      "incident_discord": 1.91635576799,
+      "node": "N7.verdict"
+    },
+    {
+      "incident_discord": 1.79658353249,
+      "node": "N4.encode"
+    },
+    {
+      "incident_discord": 1.60569382585,
+      "node": "N3.fill"
+    },
+    {
+      "incident_discord": 1.57145456813,
+      "node": "SH1.euler(open)"
+    },
+    {
+      "incident_discord": 1.57145456813,
+      "node": "SH2.components(open)"
+    },
+    {
+      "incident_discord": 1.25987113917,
+      "node": "L8"
+    },
+    {
+      "incident_discord": 1.25987113917,
+      "node": "L9"
+    },
+    {
+      "incident_discord": 1.07112162748,
+      "node": "C1..C8(core)"
+    },
+    {
+      "incident_discord": 1.05455507501,
+      "node": "N2.validate"
+    },
+    {
+      "incident_discord": 1.02794779959,
+      "node": "E.analyze_verdict"
+    },
+    {
+      "incident_discord": 0.976997107051,
+      "node": "G1.determinism"
+    },
+    {
+      "incident_discord": 0.563702002609,
+      "node": "E.encode_analyze"
+    },
+    {
+      "incident_discord": 0.453004890163,
+      "node": "L10"
+    },
+    {
+      "incident_discord": 0.453004890163,
+      "node": "L12"
+    },
+    {
+      "incident_discord": 0.416355544613,
+      "node": "L4"
+    },
+    {
+      "incident_discord": 0.408364793946,
+      "node": "D6.bridge"
+    },
+    {
+      "incident_discord": 0.375854081038,
+      "node": "F1"
+    },
+    {
+      "incident_discord": 0.375854081038,
+      "node": "F2"
+    },
+    {
+      "incident_discord": 0.202675360647,
+      "node": "N1.ingest"
+    },
+    {
+      "incident_discord": 0.149715294378,
+      "node": "F3"
+    },
+    {
+      "incident_discord": 0.149715294378,
+      "node": "L3"
+    },
+    {
+      "incident_discord": 0.149715294378,
+      "node": "L13"
+    },
+    {
+      "incident_discord": 0.132467133948,
+      "node": "L11"
+    },
+    {
+      "incident_discord": 0.0958177883982,
+      "node": "L5"
+    },
+    {
+      "incident_discord": 0.0958177883982,
+      "node": "L6"
+    },
+    {
+      "incident_discord": 0.0958177883982,
+      "node": "L7"
+    }
+  ],
+  "spectral": {
+    "L0_smallest": [
+      0.0,
+      0.157302895207,
+      0.261979712531,
+      0.284692947899,
+      0.353082229242
+    ],
+    "L1_graph": {
+      "kernel_dim": 15,
+      "mapped_pairs_checked": 5,
+      "max_mapped_residual": 4.72937548846e-14,
+      "nonzero_spectrum": "equals L0 nonzero spectrum (d0^T d0 vs d0 d0^T)"
+    },
+    "converged": true,
+    "gap_k": 0.0683892813431,
+    "inner_cg": null,
+    "lambda_max_bound": 26.0,
+    "method": "exact",
+    "rounds": 1,
+    "solver": "dense-evd",
+    "solver_pairs_residuals": [
+      3.93478910553e-15,
+      8.38441752477e-15,
+      1.18188793566e-14,
+      1.11159189549e-14,
+      4.10753998007e-15
+    ],
+    "spectral_gap": 0.157302895207
+  }
+}

@@ -1,0 +1,8 @@
+edge,discord,flag
+claim_of:blog-post-sheaf-memory->c3-blog-overclaim,9,FLAG
+claim_of:cobb-gebhart-2023->c4-hedged-on-partly,9,FLAG
+related:blog-post-sheaf-memory->hansen-ghrist-2019,9,FLAG
+about:c3-blog-overclaim->cellular-sheaves,4,FLAG
+about:c1-laplacian-psd->cellular-sheaves,1,FLAG
+related:hansen-ghrist-2019->cellular-sheaves,1,FLAG
+same_slug:blog-post-sheaf-memory-mirror->blog-post-sheaf-memory,1,FLAG

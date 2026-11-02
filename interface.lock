@@ -1,0 +1,92 @@
+format: sheaf-products/interface.lock v1
+sheaf_core_commit: 825a23b050607f056edfc4704bf13b50f6b81bc7
+sheaf_core_contract_m1: 7128f2b41d77831fe768afc6f20dd604438cef97b3e2782d89d9421f576976de  # DECISIONS.md says 7128f2b4…6de
+
+[types]
+Sheaf.bend: b3a900137d2c5640b1e0273644fb0ab6dbcb6f38901ab6dfedc7010e99daea2c
+Sheaf.hs: 0e05ed29bb3ac4b75cdafca2812da93051ff510b433decba9d490adfcc1644a9
+
+[proofs]
+LAWS.bend: 80b06d1934547a2b4bdbb6b5ddbf9909da9023d1e446848cef905469f372d277
+PROOF.bend: 5efa3d26ebeb6eec7f629136f2c12aafa9a4b5a90fca7a3a01ea7e769b0dd53e
+PROOF.bendtt: 5d34a40e7961af549e5923663a738f61576eba8d7d831645b6aa98a24fee5c6f
+OPEN.bend: 32556216f14fe198ebeaca1848a6eb418d8dade5fae314f1fe29be9cb1005c19
+Laws.hs: 410668e18575a29c99309254c4e7f2f2f4ff9763f13c6bd612a3d633cdb5a0f3
+
+[laws]  # id · B = Bend proof (kernel-checked) · O = stated in OPEN.bend · H = Haskell property of the same id
+memory_encode_sound: B H
+identity_encode_sound: B H
+memory_encode_length: B H
+identity_encode_length: B H
+decode_zero_is_consistent: B H
+decode_cyclic: B H
+decode_local: B H
+decode_mixed: B H
+flag_iff_status_differs: B H
+claim_flag_rule: B H
+equal_status_never_flags: B H
+level_injective: B H
+assert_level_pinned: B H
+hedged_level_pinned: B H
+no_self_loop: B H
+validated_encodes_valid: B H
+diff_empty_cur: B H
+ends_in_range_u: B H
+ends_in_range_v: B H
+level_verified: B H
+level_partly: B H
+level_search: B H
+level_claimed: B H
+level_unverified: B H
+level_notfound: B H
+level_refuted: B H
+discord_magnitude_related: B H
+discord_magnitude_claim: B H
+discord_magnitude_one: B H
+decode_boundary_mixed: B H
+decode_boundary_cyclic: B H
+decode_boundary_local: B H
+diff_empty_prev: B H
+has_head: B H
+diff_self_empty: B H
+diff_subset_empty: B H
+label_eq_kind: B H
+label_eq_u: B H
+label_eq_v: B H
+fill_encode1_sound: B H
+fill_encode_length: B H
+dim_topic: B H
+dim_item: B H
+diff_new_disjoint: O H
+diff_new_sub_cur: O H
+F5_maximum_principle: - H
+Q1_quantize_commutes: - H
+
+[core-v1-path]  # files on the path Product 1 calls: parse → analyze → Report (and the extension)
+crates/sheaf-cli/src/lib.rs: 93cd8faebd58f1a89903163a0b0203d3005dece5603979bf0392ecda4e5ceaff
+crates/sheaf-cli/src/v1.rs: 1002f7e59e0873ed6d68171a53eedb1668ec66dc0139f49d068613e009c8a59d
+crates/sheaf-cli/src/report.rs: 378b23ab1595d646f91dc21c43b64fb0f596b8fe8b5f2faaccd399cff070e99c
+crates/sheaf-cohom/src/lib.rs: 1040034718ea86bb3eaddd0dd54c0eafda278f5485b578fc19ad5b7c29da0c0a
+crates/sheaf-cohom/src/relative.rs: 978f489b9d978d4a6b099bbef7ced982bad68efb6ec0db1f36226987f0554c12
+crates/sheaf-cohom/src/spectral.rs: 999a2df184702716d67a7e67b5e561f4bf5be4277724b076324fd51a10cfce8e
+crates/sheaf-cohom/src/hodge_graph.rs: eda870ab4adb197d8ffabeeb4e8d47579526d25d11fc771e82d1abd76021acf0
+crates/sheaf-cohom/src/cohomology.rs: fa706a2cb716ef48e913157af5ea42094a436e38c053bfc8ca1b44b3924cc84c
+crates/sheaf-cohom/src/fp.rs: a4b126932f8ddea076d309aa16f58e1fd18a2270443a6fbecc41af3023fc877a
+crates/sheaf-cell/src/lib.rs: c29f4a14c8f6d8ee0c060e96c2c24ba17c4d1e8110a3bf3328abbcc6da1cbb7e
+crates/sheaf-cell/src/graph.rs: 6a104dce8d907cee85381c578b1cf8ea9bcb7ddc56eb5cc87b19f3ded9f1cb6a
+crates/sheaf-cell/src/sheaf.rs: 2982506df48c5f188e590dd2fedea79886b75667915e36d979a49214c5679476
+crates/sheaf-cell/src/ops.rs: 6a36b34aa1fff42140bf54dbac105ec02d9dea8654ca95f99d4ef7963c813fb9
+crates/sheaf-cell/src/num/tol.rs: de6c47ccc55877b33ec06b8bb4789951aa291a1e688fbaeec1234609c689846a
+crates/sheaf-cell/src/num/linalg.rs: c30f2309ff4c951b7068106e3ce64b56ae7c33d2c489541d8d29eecfea41c7b8
+crates/sheaf-cell/src/num/sparse.rs: 32bb557968ac31cba925117037a63f07c52c0de7eb96df14f8e344b63c58d786
+crates/sheaf-cell/src/num/krylov.rs: b25c0dad269b14a7b4646ba32334cf4336594d3be529e879fbd1548d4b71c6ee
+crates/sheaf-cell/src/num/family.rs: cd3567a83244e3dd34111242cb1013cb0cbb0ca6f781ac3a7d966455387525d0
+crates/sheaf-cell/src/complex.rs: b9baf7c2a70f8a1ae48f99f3ca5094c0553b81156fa473fd924599e63095a683
+crates/sheaf-solve/src/lib.rs: 0dd6e0f113482ef1d419f69e1cd39cba42d263086297f45f084c81a4cfd654c7
+target/release/sheaf: 97d11aab7495e89d01a9350e613a5cf774860f79b4a3278d44802f8bd3465f16
+
+[effects]  # G5 fence — the runtime may do exactly this and nothing else
+reads: <corpus dir> (recursive, *.md), <baseline audit.json> if given
+writes: <out>/report.json <out>/audit.json <out>/flags.csv <out>/summary.md <out>/studio.html
+links: sheaf_cli (rlib) — no subprocess, no network, no clock in any artefact
+exit: 0 ok · 2 new flags vs baseline · 3 invalid corpus · 4 selftest failed

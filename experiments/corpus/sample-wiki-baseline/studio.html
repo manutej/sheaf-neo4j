@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sheaf Studio v0</title>
+<style>
+  :root { --bg:#0f1216; --panel:#171c23; --ink:#e8e6df; --muted:#9aa3ad; --line:#2a323c; --exact:#4fa3ff; --harm:#ff6b4a; --ok:#58c98a; --amber:#f2b84b; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font: 15px/1.45 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header { padding:18px 24px; border-bottom:1px solid var(--line); display:flex; gap:16px; align-items:baseline; flex-wrap:wrap; }
+  header h1 { margin:0; font-size:18px; letter-spacing:.02em; }
+  header .sub { color:var(--muted); font-size:13px; }
+  main { display:grid; grid-template-columns: 1.3fr 1fr; gap:18px; padding:18px 24px; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:14px 16px; }
+  .panel h2 { margin:0 0 10px; font-size:13px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); }
+  .verdict { display:flex; gap:14px; align-items:center; flex-wrap:wrap; }
+  .pill { padding:4px 10px; border-radius:999px; font-weight:600; font-size:13px; }
+  .pill.consistent { background:#173; color:var(--ok); } .pill.local { background:#163; color:var(--exact); }
+  .pill.cyclic { background:#412; color:var(--harm); } .pill.mixed { background:#432; color:var(--amber); }
+  .bar { height:10px; border-radius:5px; background:var(--line); overflow:hidden; display:flex; width:260px; }
+  .bar .e { background:var(--exact); } .bar .h { background:var(--harm); }
+  svg { width:100%; height:auto; display:block; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th, td { text-align:left; padding:5px 6px; border-bottom:1px solid var(--line); }
+  th { color:var(--muted); font-weight:500; }
+  td.num { font-variant-numeric: tabular-nums; text-align:right; }
+  .legend { display:flex; gap:14px; color:var(--muted); font-size:12px; margin-top:6px; }
+  .sw { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:5px; vertical-align:middle; }
+  textarea { width:100%; min-height:90px; background:#0c0f13; color:var(--ink); border:1px solid var(--line); border-radius:6px; padding:8px; font: 12px ui-monospace, Menlo, monospace; }
+  button, label.btn { background:#232b35; border:1px solid var(--line); color:var(--ink); padding:6px 12px; border-radius:6px; cursor:pointer; font-size:13px; }
+  .cert { font-size:12px; color:var(--muted); margin-top:8px; }
+  ol.steps { margin:6px 0 0; padding-left:20px; } ol.steps li { margin:3px 0; }
+  ol.steps li:hover { color:var(--amber); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Sheaf Studio <span class="sub">v0 — renders a frontier-sheaf/report-v1</span></h1>
+  <span class="sub">Load a report produced by <code>sheaf analyze</code> (or the tool layer). No math runs here; the page only reads the certified report.</span>
+</header>
+<main>
+  <section class="panel">
+    <h2>Graph — nodes by |potential|, edges by harmonic energy (red) vs discord (blue)</h2>
+    <svg id="graph" viewBox="0 0 760 520" role="img" aria-label="sheaf graph"></svg>
+    <div class="legend"><span><i class="sw" style="background:var(--harm)"></i>harmonic (cyclic conflict)</span><span><i class="sw" style="background:var(--exact)"></i>discord (local)</span><span><i class="sw" style="background:var(--amber)"></i>suspect node</span></div>
+    <ol class="steps" id="steps"></ol>
+  </section>
+  <section class="panel">
+    <h2>Verdict</h2>
+    <div class="verdict" id="verdict"></div>
+    <div class="cert" id="cert"></div>
+    <h2 style="margin-top:14px">Edges by harmonic energy</h2>
+    <table id="harm"></table>
+    <h2 style="margin-top:14px">Suspect nodes (|potential|)</h2>
+    <table id="pot"></table>
+    <h2 style="margin-top:14px">Load</h2>
+    <textarea id="src" placeholder="paste a report JSON here"></textarea>
+    <div style="display:flex; gap:8px; margin-top:6px"><button id="render">Render</button><label class="btn">File <input type="file" id="file" style="display:none"></label><button id="sample">Sample (reconciliation, acct5 cyclic + acct7 local)</button></div>
+  </section>
+</main>
+<script id="sample-report" type="application/json">{"assumptions": ["A1-A8 of docs/rust-cohomology-design.md", "A9 w := delta x when only x is given (harmonic share 0 by construction)", "A10 v1 is graph-only (no 2-cells): no coexact part", "A11 potential = minimum-norm solution of L0 x = d0^T w (orthogonal to H0); it is in node-stalk units, so with raw-unit stalks and scaling maps prefer nodes_by_incident_discord"], "edges_by_discord": [{"discord": 9.0, "edge": 4, "harmonic_energy": 3.15544362088e-30, "harmonic_frac_of_total": 9.10224121409e-32, "label": "claim_of:blog-post-sheaf-memory->c3-blog-overclaim", "u": "blog-post-sheaf-memory", "v": "c3-blog-overclaim"}, {"discord": 9.0, "edge": 5, "harmonic_energy": 3.33293732456e-29, "harmonic_frac_of_total": 9.61424228238e-31, "label": "claim_of:cobb-gebhart-2023->c4-hedged-on-partly", "u": "cobb-gebhart-2023", "v": "c4-hedged-on-partly"}, {"discord": 9.0, "edge": 8, "harmonic_energy": 9.66354608896e-30, "harmonic_frac_of_total": 2.78756137181e-31, "label": "related:blog-post-sheaf-memory->hansen-ghrist-2019", "u": "blog-post-sheaf-memory", "v": "hansen-ghrist-2019"}, {"discord": 4.0, "edge": 2, "harmonic_energy": 1.97215226305e-29, "harmonic_frac_of_total": 5.6889007588e-31, "label": "about:c3-blog-overclaim->cellular-sheaves", "u": "c3-blog-overclaim", "v": "cellular-sheaves"}, {"discord": 1.0, "edge": 0, "harmonic_energy": 1.97215226305e-29, "harmonic_frac_of_total": 5.6889007588e-31, "label": "about:c1-laplacian-psd->cellular-sheaves", "u": "c1-laplacian-psd", "v": "cellular-sheaves"}, {"discord": 1.0, "edge": 10, "harmonic_energy": 1.77493703675e-30, "harmonic_frac_of_total": 5.12001068292e-32, "label": "related:hansen-ghrist-2019->cellular-sheaves", "u": "hansen-ghrist-2019", "v": "cellular-sheaves"}, {"discord": 1.0, "edge": 12, "harmonic_energy": 3.99360833268e-30, "harmonic_frac_of_total": 1.15200240366e-31, "label": "same_slug:blog-post-sheaf-memory-mirror->blog-post-sheaf-memory", "u": "blog-post-sheaf-memory-mirror", "v": "blog-post-sheaf-memory"}, {"discord": 0.444446222224, "edge": 3, "harmonic_energy": 3.15544362088e-30, "harmonic_frac_of_total": 9.10224121409e-32, "label": "about:c4-hedged-on-partly->hodge-split", "u": "c4-hedged-on-partly", "v": "hodge-split"}, {"discord": 0.111110222224, "edge": 1, "harmonic_energy": 3.99360833268e-30, "harmonic_frac_of_total": 1.15200240366e-31, "label": "about:c2-h0-is-ker-L->hodge-split", "u": "c2-h0-is-ker-L", "v": "hodge-split"}, {"discord": 0.111110222224, "edge": 11, "harmonic_energy": 1.26217744835e-29, "harmonic_frac_of_total": 3.64089648563e-31, "label": "related:hansen-ghrist-2019->hodge-split", "u": "hansen-ghrist-2019", "v": "hodge-split"}], "edges_by_harmonic_energy": [], "energy_xLx": 34.6666666667, "format": "frontier-sheaf/report-v1", "h0": {"cut_consistent_with_zero_tol": true, "cut_margin_ratio": 183588919.387, "dim": 7, "found_zero_by_solver": 7, "known_kernel_dim": 0, "largest_counted_zero": {"residual": 1.94238279526e-14, "value": 6.29703302347e-15}, "lower_bound_only": false, "method": "exact", "near_zero_ambiguous": false, "smallest_counted_nonzero": {"residual": 2.19094988437e-14, "value": 2.93742271019}, "wording": "certified residual: each eigenvalue lies within +-residual of a true eigenvalue (Weyl). The zero/nonzero labelling is a numerical policy (zero_rule), not a geometric kernel certificate; completeness of the Krylov search (no missed eigenvalue below the cut) is NOT certified; known-kernel dims are exact by construction.", "zero_policy": "per_component_eig", "zero_rule": "per component c: lambda <= 1e-10 * max(1, ||L0|_c||_bound) (ADR-012/ADR-015)", "zero_tol": 1.6e-08, "zero_tol_min": 1.6e-08}, "h1": {"dim": 0, "method": "exact", "rule": "rank-nullity on a graph: dim C1 - (dim C0 - h0); inherits the h0 cut"}, "hodge": {"cert_coclosed": 1.8968775386e-14, "cg_iters": 11, "cochain": "delta x (derived from node data; exact by construction, A9)", "converged": true, "exact_share": 1.0, "harmonic_share": 5.10445509491e-30, "method": "exact", "norm2": 34.6666666667, "null_random_gaussian": {"analytic_expectation_h1_over_dimC1": 0.0, "frac_ge_observed": 1.0, "mean": 1.84469431753e-26, "p05": 1.1349158165e-30, "p95": 1.28039765987e-25, "reps": 40}, "null_shuffled_values": {"degenerate": true, "frac_ge_observed": 1.0, "mean": 1.69596681075e-26, "note": "degenerate = every shuffle gives the observed share (e.g. <2 edges per stalk-dim bucket, or a single cycle where shuffling preserves the loop sum): uninformative, not 'not significant'", "p05": 1.15493574311e-30, "p95": 8.2646683376e-26, "reps": 40}}, "input": {"components": 1, "dim_C0": 20, "dim_C1": 13, "edges": 13, "has_w": false, "has_x": true, "known_constant_components": 0, "nodes": 10}, "method": "exact", "nodes_by_abs_potential": [{"abs_potential": 0.69303714443, "node": "c4-hedged-on-partly"}, {"abs_potential": 0.690476214286, "node": "blog-post-sheaf-memory-mirror"}, {"abs_potential": 0.538353294106, "node": "c3-blog-overclaim"}, {"abs_potential": 0.440476214286, "node": "blog-post-sheaf-memory"}, {"abs_potential": 0.437732735634, "node": "c1-laplacian-psd"}, {"abs_potential": 0.437732735634, "node": "c2-h0-is-ker-L"}, {"abs_potential": 0.309523785714, "node": "hansen-ghrist-2019"}, {"abs_potential": 0.226190785714, "node": "hodge-split"}, {"abs_potential": 0.0595237857143, "node": "cobb-gebhart-2023"}, {"abs_potential": 0.0595237857143, "node": "cellular-sheaves"}], "nodes_by_incident_discord": [{"incident_discord": 19.0, "node": "blog-post-sheaf-memory"}, {"incident_discord": 13.0, "node": "c3-blog-overclaim"}, {"incident_discord": 10.1111102222, "node": "hansen-ghrist-2019"}, {"incident_discord": 9.44444622222, "node": "c4-hedged-on-partly"}, {"incident_discord": 9.0, "node": "cobb-gebhart-2023"}, {"incident_discord": 6.0, "node": "cellular-sheaves"}, {"incident_discord": 1.0, "node": "blog-post-sheaf-memory-mirror"}, {"incident_discord": 1.0, "node": "c1-laplacian-psd"}, {"incident_discord": 0.666666666672, "node": "hodge-split"}, {"incident_discord": 0.111110222224, "node": "c2-h0-is-ker-L"}], "spectral": {"L0_smallest": [-6.90605604316e-15, -2.41737328521e-15, -4.87794016299e-16, 0.0, 4.13590306277e-25, 9.39618150428e-16, 6.29703302347e-15], "L1_graph": {"kernel_dim": 0, "mapped_pairs_checked": 7, "max_mapped_residual": 9.51434614958e-14, "nonzero_spectrum": "equals L0 nonzero spectrum (d0^T d0 vs d0 d0^T)"}, "converged": true, "gap_k": 5.35741487305e-15, "inner_cg": null, "lambda_max_bound": 160.0, "method": "exact", "rounds": 1, "solver": "dense-evd", "solver_pairs_residuals": [1.12200466711e-14, 1.59787657495e-14, 3.92869010907e-15, 0.0, 2.49661043203e-20, 2.20128955891e-15, 1.94238279526e-14, 2.19094988437e-14, 2.40987341921e-14, 1.21919691011e-14, 9.13979354156e-15, 2.01623088144e-14, 1.32990741351e-14, 8.44459700172e-15], "spectral_gap": 2.93742271019}, "_tool": {"wall_s": 0.0039, "binary": "/home/claude/sheaf-core/target/release/sheaf"}, "verdict": {"kind": "local", "exact_share": 1.0, "harmonic_share": 5.10445509491e-30, "null_p95": 1.28039765987e-25, "h0_dim": 7, "h0_ambiguous": false, "global_sections_exist": true, "harmonic_above_null_p95": false, "certified": true, "top_edges": [], "suspect_nodes": ["c4-hedged-on-partly", "blog-post-sheaf-memory-mirror", "c3-blog-overclaim", "blog-post-sheaf-memory", "c1-laplacian-psd"], "discord_nodes": ["blog-post-sheaf-memory", "c3-blog-overclaim", "hansen-ghrist-2019", "c4-hedged-on-partly", "cobb-gebhart-2023"], "wording": "certified residual; numerical policy, not a proof"}}</script>
+<script id="sample-spec" type="application/json">{"format": "frontier-sheaf/v1", "nodes": [{"id": "blog-post-sheaf-memory", "dim": 2}, {"id": "blog-post-sheaf-memory-mirror", "dim": 2}, {"id": "c1-laplacian-psd", "dim": 2}, {"id": "c2-h0-is-ker-L", "dim": 2}, {"id": "c3-blog-overclaim", "dim": 2}, {"id": "c4-hedged-on-partly", "dim": 2}, {"id": "cellular-sheaves", "dim": 2}, {"id": "cobb-gebhart-2023", "dim": 2}, {"id": "hansen-ghrist-2019", "dim": 2}, {"id": "hodge-split", "dim": 2}], "edges": [{"u": "c1-laplacian-psd", "v": "cellular-sheaves", "Fu": [[4.0, 0.0]], "Fv": [[4.0, 0.0]], "label": "about:c1-laplacian-psd->cellular-sheaves"}, {"u": "c2-h0-is-ker-L", "v": "hodge-split", "Fu": [[4.0, 0.0]], "Fv": [[4.0, 0.0]], "label": "about:c2-h0-is-ker-L->hodge-split"}, {"u": "c3-blog-overclaim", "v": "cellular-sheaves", "Fu": [[4.0, 0.0]], "Fv": [[4.0, 0.0]], "label": "about:c3-blog-overclaim->cellular-sheaves"}, {"u": "c4-hedged-on-partly", "v": "hodge-split", "Fu": [[4.0, 0.0]], "Fv": [[4.0, 0.0]], "label": "about:c4-hedged-on-partly->hodge-split"}, {"u": "blog-post-sheaf-memory", "v": "c3-blog-overclaim", "Fu": [[4.0, 0.0]], "Fv": [[0.0, 4.0]], "label": "claim_of:blog-post-sheaf-memory->c3-blog-overclaim"}, {"u": "cobb-gebhart-2023", "v": "c4-hedged-on-partly", "Fu": [[4.0, 0.0]], "Fv": [[0.0, 4.0]], "label": "claim_of:cobb-gebhart-2023->c4-hedged-on-partly"}, {"u": "hansen-ghrist-2019", "v": "c1-laplacian-psd", "Fu": [[4.0, 0.0]], "Fv": [[0.0, 4.0]], "label": "claim_of:hansen-ghrist-2019->c1-laplacian-psd"}, {"u": "hansen-ghrist-2019", "v": "c2-h0-is-ker-L", "Fu": [[4.0, 0.0]], "Fv": [[0.0, 4.0]], "label": "claim_of:hansen-ghrist-2019->c2-h0-is-ker-L"}, {"u": "blog-post-sheaf-memory", "v": "hansen-ghrist-2019", "Fu": [[4.0, 0.0]], "Fv": [[4.0, 0.0]], "label": "related:blog-post-sheaf-memory->hansen-ghrist-2019"}, {"u": "cobb-gebhart-2023", "v": "cellular-sheaves", "Fu": [[4.0, 0.0]], "Fv": [[4.0, 0.0]], "label": "related:cobb-gebhart-2023->cellular-sheaves"}, {"u": "hansen-ghrist-2019", "v": "cellular-sheaves", "Fu": [[4.0, 0.0]], "Fv": [[4.0, 0.0]], "label": "related:hansen-ghrist-2019->cellular-sheaves"}, {"u": "hansen-ghrist-2019", "v": "hodge-split", "Fu": [[4.0, 0.0]], "Fv": [[4.0, 0.0]], "label": "related:hansen-ghrist-2019->hodge-split"}, {"u": "blog-post-sheaf-memory-mirror", "v": "blog-post-sheaf-memory", "Fu": [[4.0, 0.0]], "Fv": [[4.0, 0.0]], "label": "same_slug:blog-post-sheaf-memory-mirror->blog-post-sheaf-memory"}], "options": {"k": 6, "null_reps": 40, "seed": 1, "top": 13}, "x": [[0.25, 0.0], [0.0, 0.0], [1.0, 1.0], [1.0, 1.0], [0.25, 1.0], [0.75, 0.0], [0.75, 0.0], [0.75, 0.0], [1.0, 0.0], [0.916667, 0.0]]}</script>
+<script>
+const $ = s => document.querySelector(s);
+function render(rep, spec) {
+  const v = rep.verdict || {kind: 'n/a', exact_share: rep.hodge.exact_share, harmonic_share: rep.hodge.harmonic_share, suspect_nodes: (rep.nodes_by_abs_potential||[]).map(n=>n.node), top_edges: (rep.edges_by_harmonic_energy||[]).map(e=>e.label)};
+  const e = v.exact_share ?? 0, h = v.harmonic_share ?? 0;
+  $('#verdict').innerHTML = `<span class="pill ${v.kind}">${v.kind}</span><div class="bar"><div class="e" style="width:${e*100}%"></div><div class="h" style="width:${h*100}%"></div></div><span>exact ${(e*100).toFixed(1)}% · harmonic ${(h*100).toFixed(1)}%</span>`;
+  $('#cert').textContent = `H0 = ${rep.h0.dim} (${rep.h0.zero_policy}; cut consistent: ${rep.h0.cut_consistent_with_zero_tol}; ambiguous: ${rep.h0.near_zero_ambiguous}) · H1 = ${rep.h1.dim} · Hodge CG converged: ${rep.hodge.converged}, cert ${rep.hodge.cert_coclosed} · null p95 (shuffle) ${rep.hodge.null_shuffled_values.p95} · certified residual, not a proof`;
+  const rows = (arr, cols) => `<tr>${cols.map(c=>`<th>${c[0]}</th>`).join('')}</tr>` + arr.map(r=>`<tr>${cols.map(c=>`<td class="${typeof r[c[1]]==='number'?'num':''}">${typeof r[c[1]]==='number'? r[c[1]].toPrecision(4): r[c[1]]}</td>`).join('')}</tr>`).join('');
+  $('#harm').innerHTML = rows(rep.edges_by_harmonic_energy.slice(0,8), [['edge','label'],['harmonic','harmonic_energy'],['discord','discord']]);
+  $('#pot').innerHTML = rows(rep.nodes_by_abs_potential.slice(0,8), [['node','node'],['|potential|','abs_potential']]);
+  // graph: nodes on a circle (spec needed for topology; without it, nodes from report rankings)
+  const nodes = spec ? spec.nodes.map(n=>n.id) : [...new Set([...rep.nodes_by_abs_potential.map(n=>n.node), ...rep.nodes_by_incident_discord.map(n=>n.node)])];
+  const idx = Object.fromEntries(nodes.map((n,i)=>[n,i]));
+  const edges = spec ? spec.edges.map((ed,i)=>({u: typeof ed.u==='number'? nodes[ed.u]: ed.u, v: typeof ed.v==='number'? nodes[ed.v]: ed.v, label: ed.label || `${ed.u}->${ed.v}`})) : [];
+  const hm = Object.fromEntries(rep.edges_by_harmonic_energy.map(x=>[x.label, x.harmonic_energy]));
+  const dm = Object.fromEntries(rep.edges_by_discord.map(x=>[x.label, x.discord]));
+  const pm = Object.fromEntries(rep.nodes_by_abs_potential.map(x=>[x.node, x.abs_potential]));
+  const maxH = Math.max(1e-300, ...Object.values(hm)), maxD = Math.max(1e-300, ...Object.values(dm)), maxP = Math.max(1e-300, ...Object.values(pm));
+  const W=760, H=520, cx=W/2, cy=H/2, R=Math.min(W,H)/2-70;
+  const pos = n => { const a = 2*Math.PI*idx[n]/nodes.length - Math.PI/2; return [cx+R*Math.cos(a), cy+R*Math.sin(a)]; };
+  let s = '';
+  for (const ed of edges) { const [x1,y1]=pos(ed.u), [x2,y2]=pos(ed.v); const hh=(hm[ed.label]||0)/maxH, dd=(dm[ed.label]||0)/maxD;
+    const col = hh > 0.02 ? 'var(--harm)' : (dd > 0.02 ? 'var(--exact)' : 'var(--line)'); const w = 1 + 6*Math.max(hh, dd*0.6);
+    s += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="${w}" stroke-opacity="${0.35+0.65*Math.max(hh,dd)}"><title>${ed.label}: harmonic ${(hm[ed.label]||0).toPrecision(3)}, discord ${(dm[ed.label]||0).toPrecision(3)}</title></line>`; }
+  const suspects = new Set((v.suspect_nodes||[]).slice(0,3));
+  for (const n of nodes) { const [x,y]=pos(n); const r = 4 + 10*((pm[n]||0)/maxP);
+    s += `<circle cx="${x}" cy="${y}" r="${r}" fill="${suspects.has(n)?'var(--amber)':'#cfd6de'}"><title>${n}: |potential| ${(pm[n]||0).toPrecision(3)}</title></circle>`;
+    if (nodes.length <= 40) s += `<text x="${x}" y="${y-r-4}" font-size="10" fill="var(--muted)" text-anchor="middle">${n}</text>`; }
+  $('#graph').innerHTML = s;
+  $('#steps').innerHTML = ['Energy present? ' + (rep.hodge.norm2 > 1e-12 ? 'yes' : 'no'), `Exact share ${(e*100).toFixed(1)}% → nodes to fix: ${(v.suspect_nodes||[]).slice(0,3).join(', ') || '—'}`, `Harmonic share ${(h*100).toFixed(1)}% → cycle lives on: ${(v.top_edges||[]).slice(0,3).join(', ') || '—'}`, `Verdict: ${v.kind}`].map(t=>`<li>${t}</li>`).join('');
+}
+$('#render').onclick = () => { try { render(JSON.parse($('#src').value), null); } catch (err) { alert('bad JSON: ' + err.message); } };
+$('#file').onchange = ev => { const f = ev.target.files[0]; f.text().then(t => { $('#src').value = t; render(JSON.parse(t), null); }); };
+$('#sample').onclick = () => { const rep = JSON.parse($('#sample-report').textContent), spec = JSON.parse($('#sample-spec').textContent); $('#src').value = JSON.stringify(rep, null, 1); render(rep, spec); };
+$('#sample').click();
+</script>
+</body>
+</html>

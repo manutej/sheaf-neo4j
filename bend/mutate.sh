@@ -39,6 +39,7 @@ run_mut M22_label_ignore_v    's/Bool.and(Bool.and(Nat.is_eq(ka, kb), Nat.is_eq(
 run_mut M23_topic_dim_2       '/    case Topic{}:/{n;s/      1n/      2n/}'                                                        # fill stalk of a topic is 1-dim
 run_mut M24_fill_rows_swapped  's/Edge{u, v, 1n, Shape{1n, dim_of(ku)}, Shape{1n, dim_of(kv)}}/Edge{u, v, 1n, Shape{1n, dim_of(kv)}, Shape{1n, dim_of(ku)}}/'   # fu reads the u end, fv the v end
 run_mut M25_subset_no_has     's/          Bool.and(Flags.has(ys, edge), Flags.subset(t, ys))/          Flags.subset(t, ys)/'   # subset must look labels up
+run_mut M26_keep_ignores_seen '/^def Flags.keep/,/^def Flags.new/{s/      rest$/      f <> rest/}'   # Δ8: a flag whose label is in prev must be dropped
 # --- equivalent mutants: must SURVIVE (signed note in MUTATION.md) ------------------------------------------------
 run_mut E1_flag_noteq     's/  Nat.is_gt(d, 0n)/  Bool.not(Nat.is_eq(d, 0n))/' SURVIVED                           # reviewer E1: d > 0 ⇔ d ≠ 0 on Nat
 exit $fail

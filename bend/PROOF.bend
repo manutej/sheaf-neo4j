@@ -639,6 +639,36 @@ def L.label_eq_v(k, u, va, vb):
   %Equal.sym(Bool, Nat.is_eq(u, u), True{}, nat_eq_refl(u)) : {Bool.and(Bool.and(True{}, _), Nat.is_eq(va, vb)) == Nat.is_eq(va, vb) : Bool}
   {==}
 
+# node 1.9 diff · helper for Δ8: keeping or dropping a flag by its has-in-prev bit preserves disjointness from prev
+# (seen = Flags.has(prev, label of f); rest already disjoint from prev)
+law keep_disjoint:
+  for seen: Bool
+  for +edge: S.Label
+  for discord: Nat
+  for +rest: List<&2, S.Flag>
+  for +prev: List<&2, S.Flag>
+  for hseen: {S.Flags.has(prev, edge) == seen : Bool}
+  for hrest: {S.Flags.disjoint(rest, prev) == True{} : Bool}
+  {S.Flags.disjoint(S.Flags.keep(seen, S.Flag{edge, discord}, rest), prev) == True{} : Bool}
+
+def keep_disjoint(seen, edge, discord, rest, prev, hseen, hrest):
+  match seen:
+    case True{}:
+      hrest
+    case False{}:
+      # rewrite has(prev, edge) to False so Bool.not(_) reduces to True and the goal becomes hrest
+      %Equal.sym(Bool, S.Flags.has(prev, edge), False{}, hseen) : {Bool.and(Bool.not(_), S.Flags.disjoint(rest, prev)) == True{} : Bool}
+      hrest
+
+def L.diff_new_disjoint(prev, cur):
+  match cur:
+    case Nil{}:
+      {==}
+    case Con{h, +t}:
+      match h:
+        case S.Flag{+edge, +discord}:
+          keep_disjoint(S.Flags.has(prev, edge), edge, discord, S.Flags.new(prev, t), prev, {==}, L.diff_new_disjoint(prev, t))
+
 # ================================================ node 1.3.2 fill encoder (L1', L3') ============================
 def L.fill_encode1_sound(n, u, v, ku, kv):
   match ku:

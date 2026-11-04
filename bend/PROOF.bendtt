@@ -529,6 +529,12 @@ LAWS.label_eq_u : ∀+x0 : Nat -> ∀+x1 : Nat -> ∀+x2 : Nat -> ∀+x3 : Nat -
 LAWS.label_eq_v : ∀+x0 : Nat -> ∀+x1 : Nat -> ∀+x2 : Nat -> ∀+x3 : Nat -> {(Sheaf.Label.eq (.Sheaf.Label, (x0, (x1, (x2, ())))) (.Sheaf.Label, (x0, (x1, (x3, ()))))) == (Nat.is_eq x2 x3) : Bool} =
   λ+x0 => λ+x1 => λ+x2 => λ+x3 => %(Equal.sym -Bool -(Nat.is_eq x0 x0) -(.True, ()) (nat_eq_refl +x0)) : x4, x5 => {(Bool.and (Bool.and x4 (Nat.is_eq x1 x1)) (Nat.is_eq x2 x3)) == (Nat.is_eq x2 x3) : Bool}; %(Equal.sym -Bool -(Nat.is_eq x1 x1) -(.True, ()) (nat_eq_refl +x1)) : x4, x5 => {(Bool.and (Bool.and (.True, ()) x4) (Nat.is_eq x2 x3)) == (Nat.is_eq x2 x3) : Bool}; {==}
 
+keep_disjoint : ∀x0 : Bool -> ∀+x1 : Sheaf.Label -> ∀x2 : Nat -> ∀+x3 : (List -.Q2 -Sheaf.Flag) -> ∀+x4 : (List -.Q2 -Sheaf.Flag) -> ∀x5 : {(Sheaf.Flags.has x4 +x1) == x0 : Bool} -> ∀x6 : {(Sheaf.Flags.disjoint x3 +x4) == (.True, ()) : Bool} -> {(Sheaf.Flags.disjoint (Sheaf.Flags.keep x0 (.Sheaf.Flag, (x1, (x2, ()))) x3) +x4) == (.True, ()) : Bool} =
+  λ{(,): λ{.True: λ{(): λ+x0 => λx1 => λ+x2 => λ+x3 => λx4 => λx5 => x5; λ{}}; λ{.False: λ{(): λ+x0 => λx1 => λ+x2 => λ+x3 => λx4 => λx5 => %(Equal.sym -Bool -(Sheaf.Flags.has x3 +x0) -(.False, ()) x4) : x6, x7 => {(Bool.and (Bool.not x6) (Sheaf.Flags.disjoint x2 +x3)) == (.True, ()) : Bool}; x5; λ{}}; λ{}}}}
+
+LAWS.diff_new_disjoint : ∀+x0 : (List -.Q2 -Sheaf.Flag) -> ∀x1 : (List -.Q2 -Sheaf.Flag) -> {(Sheaf.Flags.disjoint (Sheaf.Flags.new +x0 x1) +x0) == (.True, ()) : Bool} =
+  λ+x0 => λ{(,): λ{.Nil: λ{(): {==}; λ{}}; λ{.Con: λ{(,): λ{(,): λ{.Sheaf.Flag: λ{(,): λ+x1 => λ{(,): λx2 => λ{(): λ{(,): λ+x3 => λ{(): (keep_disjoint (Sheaf.Flags.has x0 +x1) +x1 x2 +(Sheaf.Flags.new +x0 x3) +x0 {==} (LAWS.diff_new_disjoint +x0 x3)); λ{}}}; λ{}}}}; λ{}}}}; λ{}}}}
+
 LAWS.fill_encode1_sound : ∀+x0 : Nat -> ∀+x1 : Nat -> ∀+x2 : Nat -> ∀x3 : Sheaf.NodeKind -> ∀x4 : Sheaf.NodeKind -> {(Sheaf.Edge.ok_at +x0 +(Sheaf.dim_of x3) +(Sheaf.dim_of x4) (Sheaf.fill_encode1 (.Sheaf.FillEdge, (x1, (x3, (x2, (x4, ()))))))) == (Sheaf.ends_ok +x1 +x2 +x0) : Bool} =
   λ+x0 => λ+x1 => λ+x2 => λ{(,): λ{.Sheaf.Topic: λ{(): λ{(,): λ{.Sheaf.Topic: λ{(): (and_true_r (Sheaf.ends_ok +x1 +x2 +x0)); λ{}}; λ{.Sheaf.Item: λ{(): (and_true_r (Sheaf.ends_ok +x1 +x2 +x0)); λ{}}; λ{}}}}; λ{}}; λ{.Sheaf.Item: λ{(): λ{(,): λ{.Sheaf.Topic: λ{(): (and_true_r (Sheaf.ends_ok +x1 +x2 +x0)); λ{}}; λ{.Sheaf.Item: λ{(): (and_true_r (Sheaf.ends_ok +x1 +x2 +x0)); λ{}}; λ{}}}}; λ{}}; λ{}}}}
 

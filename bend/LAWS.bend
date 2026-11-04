@@ -204,6 +204,12 @@ law label_eq_v:
   for +vb: Nat
   {S.Label.eq(S.Label{k, u, va}, S.Label{k, u, vb}) == Nat.is_eq(va, vb) : Bool}
 
+# Δ8. Nothing `new` keeps has a label in prev: diff(prev, cur) is disjoint from prev.
+law diff_new_disjoint:
+  for +prev: List<&2, S.Flag>
+  for cur: List<&2, S.Flag>
+  {S.Flags.disjoint(S.Flags.new(prev, cur), prev) == True{} : Bool}
+
 # ======== node 1.3.2 encode_fill (F1' = L1 for the mixed-stalk encoder) ==========================================
 # L1'. A fill-encoded edge is valid against its declared end dims exactly when its endpoints are valid, for every
 #      choice of end kinds (topic 1-dim / item 2-dim): the row shapes 1 x dim(ku), 1 x dim(kv) always check.

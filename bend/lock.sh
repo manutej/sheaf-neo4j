@@ -32,9 +32,9 @@ tmp=$(mktemp)
   echo "[laws]  # id · B = Bend proof (kernel-checked) · O = stated in OPEN.bend · H = Haskell property of the same id"
   hs=$(grep -oE '^  [,\[] \("[A-Za-z0-9_]+"' ../haskell/Laws.hs | grep -oE '"[^"]+"' | tr -d '"' | sort)
   for id in $(grep -oE '^law [A-Za-z0-9_]+' LAWS.bend | awk '{print $2}'); do
-    h=$(echo "$hs" | grep -qx "$id" && echo H || echo -); echo "$id: B $h"; done
+    h=$(echo "$hs" | grep -x "$id" >/dev/null && echo H || echo -); echo "$id: B $h"; done
   for id in $(grep -oE '^law [A-Za-z0-9_]+' OPEN.bend | awk '{print $2}'); do
-    h=$(echo "$hs" | grep -qx "$id" && echo H || echo -); echo "$id: O $h"; done
+    h=$(echo "$hs" | grep -x "$id" >/dev/null && echo H || echo -); echo "$id: O $h"; done
   for id in $hs; do
     grep -qE "^law $id:" LAWS.bend OPEN.bend || echo "$id: - H"; done
   echo

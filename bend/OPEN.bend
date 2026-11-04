@@ -4,8 +4,4 @@
 import Base
 import ./Sheaf.bend as S
 
-# node 1.9 diff · Δ9. `new` only keeps flags of cur (no flag is invented). Needs: subset transitivity through keep.
-law diff_new_sub_cur:
-  for +prev: List<&2, S.Flag>
-  for +cur: List<&2, S.Flag>
-  {S.Flags.subset(S.Flags.new(prev, cur), cur) == True{} : Bool}
+# Every stated claim is now proven: Δ9 diff_new_sub_cur moved to LAWS.bend / PROOF.bend on 4 Nov 2026 (no open laws).

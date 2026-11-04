@@ -669,6 +669,35 @@ def L.diff_new_disjoint(prev, cur):
         case S.Flag{+edge, +discord}:
           keep_disjoint(S.Flags.has(prev, edge), edge, discord, S.Flags.new(prev, t), prev, {==}, L.diff_new_disjoint(prev, t))
 
+# node 1.9 diff · helper for Δ9: keep(seen, f, rest) stays a subset of f <> t whenever rest is a subset of t
+# (if f is kept, its label is found at the head of f <> t — has_head; if dropped, rest ⊆ t ⊆ f <> t — subset_weaken)
+law keep_sub:
+  for seen: Bool
+  for +edge: S.Label
+  for +discord: Nat
+  for +rest: List<&2, S.Flag>
+  for +t: List<&2, S.Flag>
+  for hrest: {S.Flags.subset(rest, t) == True{} : Bool}
+  {S.Flags.subset(S.Flags.keep(seen, S.Flag{edge, discord}, rest), S.Flag{edge, discord} <> t) == True{} : Bool}
+
+def keep_sub(seen, edge, discord, rest, t, hrest):
+  match seen:
+    case True{}:
+      subset_weaken(rest, S.Flag{edge, discord}, t, hrest)
+    case False{}:
+      # rewrite has(f <> t, edge) to True (f's label is at the head) so the goal becomes subset(rest, f <> t)
+      %Equal.sym(Bool, S.Flags.has(S.Flag{edge, discord} <> t, edge), True{}, L.has_head(edge, discord, t)) : {Bool.and(_, S.Flags.subset(rest, S.Flag{edge, discord} <> t)) == True{} : Bool}
+      subset_weaken(rest, S.Flag{edge, discord}, t, hrest)
+
+def L.diff_new_sub_cur(prev, cur):
+  match cur:
+    case Nil{}:
+      {==}
+    case Con{h, +t}:
+      match h:
+        case S.Flag{+edge, +discord}:
+          keep_sub(S.Flags.has(prev, edge), edge, discord, S.Flags.new(prev, t), t, L.diff_new_sub_cur(prev, t))
+
 # ================================================ node 1.3.2 fill encoder (L1', L3') ============================
 def L.fill_encode1_sound(n, u, v, ku, kv):
   match ku:

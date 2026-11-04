@@ -535,6 +535,12 @@ keep_disjoint : ∀x0 : Bool -> ∀+x1 : Sheaf.Label -> ∀x2 : Nat -> ∀+x3 : 
 LAWS.diff_new_disjoint : ∀+x0 : (List -.Q2 -Sheaf.Flag) -> ∀x1 : (List -.Q2 -Sheaf.Flag) -> {(Sheaf.Flags.disjoint (Sheaf.Flags.new +x0 x1) +x0) == (.True, ()) : Bool} =
   λ+x0 => λ{(,): λ{.Nil: λ{(): {==}; λ{}}; λ{.Con: λ{(,): λ{(,): λ{.Sheaf.Flag: λ{(,): λ+x1 => λ{(,): λx2 => λ{(): λ{(,): λ+x3 => λ{(): (keep_disjoint (Sheaf.Flags.has x0 +x1) +x1 x2 +(Sheaf.Flags.new +x0 x3) +x0 {==} (LAWS.diff_new_disjoint +x0 x3)); λ{}}}; λ{}}}}; λ{}}}}; λ{}}}}
 
+keep_sub : ∀x0 : Bool -> ∀+x1 : Sheaf.Label -> ∀+x2 : Nat -> ∀+x3 : (List -.Q2 -Sheaf.Flag) -> ∀+x4 : (List -.Q2 -Sheaf.Flag) -> ∀x5 : {(Sheaf.Flags.subset x3 +x4) == (.True, ()) : Bool} -> {(Sheaf.Flags.subset (Sheaf.Flags.keep x0 (.Sheaf.Flag, (x1, (x2, ()))) x3) +(.Con, ((.Sheaf.Flag, (x1, (x2, ()))), (x4, ())))) == (.True, ()) : Bool} =
+  λ{(,): λ{.True: λ{(): λ+x0 => λ+x1 => λ+x2 => λ+x3 => λx4 => (subset_weaken x2 +(.Sheaf.Flag, (x0, (x1, ()))) +x3 +x4); λ{}}; λ{.False: λ{(): λ+x0 => λ+x1 => λ+x2 => λ+x3 => λx4 => %(Equal.sym -Bool -(Sheaf.Flags.has (.Con, ((.Sheaf.Flag, (x0, (x1, ()))), (x3, ()))) +x0) -(.True, ()) (LAWS.has_head +x0 x1 x3)) : x5, x6 => {(Bool.and x5 (Sheaf.Flags.subset x2 +(.Con, ((.Sheaf.Flag, (x0, (x1, ()))), (x3, ()))))) == (.True, ()) : Bool}; (subset_weaken x2 +(.Sheaf.Flag, (x0, (x1, ()))) +x3 +x4); λ{}}; λ{}}}}
+
+LAWS.diff_new_sub_cur : ∀+x0 : (List -.Q2 -Sheaf.Flag) -> ∀+x1 : (List -.Q2 -Sheaf.Flag) -> {(Sheaf.Flags.subset (Sheaf.Flags.new +x0 x1) +x1) == (.True, ()) : Bool} =
+  λ+x0 => λ{(,): λ{.Nil: λ{(): {==}; λ{}}; λ{.Con: λ{(,): λ{(,): λ{.Sheaf.Flag: λ{(,): λ+x1 => λ{(,): λ+x2 => λ{(): λ{(,): λ+x3 => λ{(): (keep_sub (Sheaf.Flags.has x0 +x1) +x1 +x2 +(Sheaf.Flags.new +x0 x3) +x3 (LAWS.diff_new_sub_cur +x0 +x3)); λ{}}}; λ{}}}}; λ{}}}}; λ{}}}}
+
 LAWS.fill_encode1_sound : ∀+x0 : Nat -> ∀+x1 : Nat -> ∀+x2 : Nat -> ∀x3 : Sheaf.NodeKind -> ∀x4 : Sheaf.NodeKind -> {(Sheaf.Edge.ok_at +x0 +(Sheaf.dim_of x3) +(Sheaf.dim_of x4) (Sheaf.fill_encode1 (.Sheaf.FillEdge, (x1, (x3, (x2, (x4, ()))))))) == (Sheaf.ends_ok +x1 +x2 +x0) : Bool} =
   λ+x0 => λ+x1 => λ+x2 => λ{(,): λ{.Sheaf.Topic: λ{(): λ{(,): λ{.Sheaf.Topic: λ{(): (and_true_r (Sheaf.ends_ok +x1 +x2 +x0)); λ{}}; λ{.Sheaf.Item: λ{(): (and_true_r (Sheaf.ends_ok +x1 +x2 +x0)); λ{}}; λ{}}}}; λ{}}; λ{.Sheaf.Item: λ{(): λ{(,): λ{.Sheaf.Topic: λ{(): (and_true_r (Sheaf.ends_ok +x1 +x2 +x0)); λ{}}; λ{.Sheaf.Item: λ{(): (and_true_r (Sheaf.ends_ok +x1 +x2 +x0)); λ{}}; λ{}}}}; λ{}}; λ{}}}}
 

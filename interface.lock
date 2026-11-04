@@ -7,10 +7,10 @@ Sheaf.bend: b3a900137d2c5640b1e0273644fb0ab6dbcb6f38901ab6dfedc7010e99daea2c
 Sheaf.hs: 0e05ed29bb3ac4b75cdafca2812da93051ff510b433decba9d490adfcc1644a9
 
 [proofs]
-LAWS.bend: de561d3c9e894bee35009b204585b0e1e150c23d02440fcd322c7c3e6eabcdc4
-PROOF.bend: 7f832efa6e8daccc68dc33d9e30255819849f14f89e26df81d4ff7bee5117fcb
-PROOF.bendtt: fdf683a666b07c6202ea739ffa673b1586f80968e3bc81ca2f5df468d18cde7f
-OPEN.bend: 2c06aa9d7d2ecb686950d2666dea7d0adc97918e0c4af314e80bf9ce0b0ccf20
+LAWS.bend: 5356065c4220be9d5a57e146271adc0d2b2349b0afa6a1e1e89d8dd376a6a178
+PROOF.bend: e48fab3aa93611c8014402418005ba6020a888466e4dac2ccb7a040746edf6bc
+PROOF.bendtt: 647071fc4839440589190dfbf8c05911f9c657dff719a4a6c4467f804011b73a
+OPEN.bend: fe8705ed2106b5a42f2573813224f0092962b27690825cdffa0256085d01ea13
 Laws.hs: 410668e18575a29c99309254c4e7f2f2f4ff9763f13c6bd612a3d633cdb5a0f3
 
 [laws]  # id · B = Bend proof (kernel-checked) · O = stated in OPEN.bend · H = Haskell property of the same id
@@ -54,11 +54,11 @@ label_eq_kind: B H
 label_eq_u: B H
 label_eq_v: B H
 diff_new_disjoint: B H
+diff_new_sub_cur: B H
 fill_encode1_sound: B H
 fill_encode_length: B H
 dim_topic: B H
 dim_item: B H
-diff_new_sub_cur: O H
 F5_maximum_principle: - H
 Q1_quantize_commutes: - H
 

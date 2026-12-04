@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sheaf Graph for Neo4j</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;500&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+/* VOICE: an engineering brief for a demanding reader — exact numbers, no hype, every claim tied to a test.
+   IDEA: a circuit-board inspection lamp: the graph lit up where its facts fail to glue.
+   PICTURE: the loan context graph itself, live — conflicts glow, proposed writes are gated, a skill is composed and its run checked.
+   COLOUR and TYPE: night desk — plum-black ground, white ink, rose for conflict, dusk for agreement; Inter Tight 300 + Inter.
+   LAYOUT: title, then the graph full width with its inspector; then the operad bench; then the law ledger; then the runbook. */
+:root{color-scheme:dark;--bg:#1a0f1f;--ink:#fff;--mute:#c9bcd4;--dusk:#8f7aa8;--rose:#ff8fa3;--line:#3a2742;--card:#24162b;--ok:#cfe9d9}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Inter Tight",Inter,sans-serif;font-weight:300;line-height:1.05;text-wrap:balance;margin:0 0 .4em}
+h1{font-size:clamp(32px,5vw,52px)}h2{font-size:clamp(26px,3.4vw,38px)}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+p{max-width:68ch;color:var(--mute)}code,pre{font-family:"JetBrains Mono",monospace;font-size:13.5px}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
+button{font:600 15px Inter,sans-serif;color:var(--ink);background:var(--card);border:1px solid var(--dusk);border-radius:22px;padding:10px 18px;min-height:44px;cursor:pointer}
+button:hover{border-color:var(--ink)}button:focus-visible{outline:2px solid var(--rose);outline-offset:2px}button[aria-pressed=true]{background:var(--dusk);color:#1a0f1f}
+.fig{position:relative}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{padding-bottom:12px}.lede{font-size:18px;color:var(--mute)}
+.stats{display:flex;flex-wrap:wrap;gap:28px;margin-top:18px}.stat b{display:block;font:300 clamp(28px,4vw,40px)/1 "Inter Tight",sans-serif}.stat span{font-size:13px;color:var(--mute)}
+.stat .r{color:var(--rose)}
+</style>
+<section class="band hero"><div class="wrap">
+  <h1>Neo4j can store your agent's context. Sheaf Graph checks that it holds together.</h1>
+  <p class="lede">A coherence and composition layer for Neo4j context graphs, built on sheaf-core. Each relationship type declares which facts must agree across it. The layer finds where they don't, fills what's missing from its neighbours, refuses agent writes that would break agreement, and composes graph-shaped skills by a typed law. It replaces Neo4j's confidence thresholds (grounding ≥ 0.9) with checks that hold or fail.</p>
+  <div class="stats">
+    <div class="stat"><b class="r">4 of 4</b><span>planted conflicts found, no false flags</span></div>
+    <div class="stat"><b>346,840</b><span>associativity cases checked exhaustively</span></div>
+    <div class="stat"><b>13,340</b><span>compositions run through sheaf-core (bridge law)</span></div>
+    <div class="stat"><b>29 / 29</b><span>law tests green; core 70 / 70, untouched</span></div>
+  </div>
+</div></section>
+
+<style>
+.graphband{padding-top:8px}
+.gwrap{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:20px;align-items:stretch}
+#g{min-height:480px;background:radial-gradient(ellipse at 50% 40%,#2a1832,#1a0f1f 70%);border:1px solid var(--line);border-radius:14px}
+.insp{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.insp h3{font:600 15px Inter,sans-serif;margin:0 0 8px}.insp .big{font:300 34px/1.1 "Inter Tight",sans-serif;margin:6px 0}
+.insp table{width:100%;border-collapse:collapse;font-size:14px}.insp td{padding:4px 0;border-bottom:1px solid var(--line)}.insp td:last-child{text-align:right;white-space:nowrap}
+.ctrl{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 4px}
+.legend{display:flex;flex-wrap:wrap;gap:16px;font-size:13px;color:var(--mute);margin-top:10px}
+.legend i{display:inline-block;width:22px;height:3px;vertical-align:middle;margin-right:6px;background:var(--dusk)}
+.legend i.r{background:var(--rose);height:4px}.legend i.d{background:none;border-top:2px dashed var(--mute)}
+.verdict{font:600 15px Inter,sans-serif;padding:3px 10px;border-radius:12px;display:inline-block}
+.v-admit{background:var(--ok);color:#1a0f1f}.v-reject{background:var(--rose);color:#1a0f1f}
+@media(max-width:860px){.gwrap{grid-template-columns:1fr}}
+</style>
+<section class="band graphband" id="graph"><div class="wrap">
+  <h2>The loan-approval context graph, audited</h2>
+  <p>Six small-business applications are modelled on the lending demo in Zachary Blumenfeld's graph-engineering talk, using Neo4j's agent-memory labels. Five faults are planted. Click any line to inspect it, and use the buttons to propose agent writes.</p>
+  <div class="ctrl" role="group" aria-label="Gate a proposed write">
+    <button id="b-base" aria-pressed="true">Audit as stored</button>
+    <button id="b-bad" aria-pressed="false">Agent writes a stale policy</button>
+    <button id="b-good" aria-pressed="false">Agent writes a clean application</button>
+    <button id="b-fix" aria-pressed="false">Agent fixes decision 2</button>
+  </div>
+  <div class="gwrap">
+    <div class="fig" id="g" role="img" aria-label="Context graph with conflicting relationships highlighted"><svg id="gs"></svg></div>
+    <aside class="insp" id="insp" aria-live="polite"></aside>
+  </div>
+  <div class="legend"><span><i></i>agreement holds</span><span><i class="r"></i>conflict (width ∝ discord)</span><span><i class="d"></i>no agreement rule (topology only)</span><span>◌ filled value</span></div>
+</div></section>
+
+<style>
+.bench{background:#160c1a;border-block:1px solid var(--line)}
+#k{min-height:380px;background:var(--card);border:1px solid var(--line);border-radius:14px}
+.note{font-size:14px;color:var(--mute);margin-top:10px}
+</style>
+<section class="band bench" id="skills"><div class="wrap">
+  <h2>Skills compose by law. Runs are checked against the composite.</h2>
+  <p>A skill is a typed wiring diagram, like Neo4j's procedural graphs or the AIP skill graphs, given a composition law. Substituting <code>risk_pipeline</code> into the <code>risk_model</code> hole is operadic composition, and every type is checked. The composite compiles to a sheaf with one value slot per port, and the wires require equal values at both ends. A recorded run is a partial section, and drift is the wire where it fails to glue.</p>
+  <div class="ctrl" role="group" aria-label="Skill bench">
+    <button id="k-hole" aria-pressed="true">Skill with a hole</button>
+    <button id="k-comp" aria-pressed="false">Compose</button>
+    <button id="k-ok" aria-pressed="false">Check faithful run</button>
+    <button id="k-drift" aria-pressed="false">Check overridden run</button>
+  </div>
+  <div class="fig" id="k" role="img" aria-label="Wiring diagram of the loan approval skill"><svg id="ks"></svg></div>
+  <p class="note" id="knote"></p>
+</div></section>
+
+<style>
+.ledger{width:100%;border-collapse:collapse;font-size:15px;margin-top:12px}
+.ledger th,.ledger td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.ledger th{font-weight:600;color:var(--mute);font-size:13px}.ledger td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tier{font:600 12px Inter,sans-serif;border:1px solid var(--dusk);border-radius:10px;padding:1px 8px;white-space:nowrap}
+.tier.x{background:var(--dusk);color:#1a0f1f}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<section class="band" id="laws"><div class="wrap">
+  <h2>What is established, and how</h2>
+  <p>The spec is a law ontology rather than a flat list: global laws, interface laws on every edge, and local laws per element, decomposed operadically to depth 3. <span class="tier x">X</span> means exhaustive over a stated bounded domain. <span class="tier">S</span> means seeded samples, <span class="tier">R</span> a named test, and <span class="tier">C</span> inherited from sheaf-core. Bend and Haskell proofs are targets for the Mac, because neither could run in the build workspace.</p>
+  <div class="scroll"><table class="ledger stack" id="ledger"><thead><tr><th>Law</th><th>Statement</th><th>Tier</th><th>Cases</th></tr></thead><tbody></tbody></table></div>
+</div></section>
+
+<style>
+.holes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:24px}
+.holes ul{padding-left:18px;color:var(--mute)}.holes li{margin-bottom:8px}
+pre{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;color:#efe6f5}
+.copy{float:right;font-size:13px;padding:6px 12px;min-height:36px}
+</style>
+<section class="band" id="next" style="background:#160c1a;border-top:1px solid var(--line)"><div class="wrap holes">
+  <div>
+    <h2>Honest holes</h2>
+    <ul>
+      <li>The live Neo4j round-trip is a runbook for the Mac. Neo4j could not run in the cloud workspace, so writeback idempotence is untested live.</li>
+      <li>The general (unbounded) forms of the operad and bridge laws need the Bend proofs. Today they are exhaustive only on the stated domain.</li>
+      <li>The fill's maximum principle is sampled (256 graphs), not exhaustive.</li>
+      <li>Neo4j publishes no canonical decision-trace schema. The fixture follows agent-memory and create-context-graph labels from blog posts.</li>
+      <li>All numbers carry sheaf-core's certified residuals. Flags are a policy threshold on them, never a proof.</li>
+    </ul>
+    <h2 style="margin-top:28px">Next</h2>
+    <ul>
+      <li>CDC batches (<code>db.cdc.query</code>) as gate deltas</li>
+      <li>GDS Pregel port: scalar stalks fit Pregel's scalar messages</li>
+      <li>Edge-assertion mode: contradictions no single node can fix (H¹), for multi-agent consensus</li>
+    </ul>
+  </div>
+  <div>
+    <h2>Run it</h2>
+    <button class="copy" id="cp">Copy</button>
+    <pre id="cmds">cd sheaf-products/rust/sheaf-graph && cargo test --release
+sg=target/release/sheaf-graph; F=../../neo4j/fixtures/loan
+$sg audit $F/graph.jsonl $F/schema.json --out out/
+$sg gate  $F/graph.jsonl $F/delta-bad.jsonl $F/schema.json
+$sg compose $F/skills.json loan_approval risk_model risk_pipeline --out c.json
+$sg bridge  $F/skills.json loan_approval risk_model risk_pipeline
+$sg drift   $F/skills.json c.json $F/run-drift.json
+# live Neo4j: neo4j/RUNBOOK.md (export → audit → writeback)</pre>
+  </div>
+</div></section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+// ---------- graph data (from report.json / gate-*.json of the loan fixture) ----------
+const cols={mem:.07,org:.24,app:.42,ra:.60,dec:.78,pol:.94};
+const N=[];const E=[];
+for(let i=1;i<=6;i++){for(const k of ["org","app","ra","dec"])N.push({id:`${k}-${i}`,c:k,r:i});}
+N.push({id:"mem-1",c:"mem",r:1},{id:"mem-5",c:"mem",r:5},{id:"pol-1",c:"pol",r:3.5});
+const nm={org:"Organization",app:"Application",ra:"RiskAssessment",dec:"Decision",mem:"Memory",pol:"Policy"};
+const prop={SUBMITTED:"revenue",ASSESSED_BY:"risk",INFORMED:"tier",APPLIED_POLICY:"max_risk",ABOUT:"revenue"};
+let rid=0;const R=(t,a,b)=>E.push({id:"r-"+String(++rid).padStart(2,"0"),t,a,b});
+for(let i=1;i<=6;i++){R("SUBMITTED",`org-${i}`,`app-${i}`);R("ASSESSED_BY",`app-${i}`,`ra-${i}`);R("INFORMED",`ra-${i}`,`dec-${i}`);R("APPLIED_POLICY",`dec-${i}`,"pol-1");}
+R("ABOUT","mem-1","org-1");R("ABOUT","mem-5","org-5");R("PRECEDENT_FOR","dec-1","dec-4");
+const flags={"r-19":{d:.36,u:'tier = "high"',v:'tier_used = "low"',why:"The decision used a lower tier than the risk assessment gave."},
+ "r-10":{d:.1681,u:"risk_score = 0.82",v:"risk_score = 0.41",why:"The application and its assessment disagree on risk, a transcription error."},
+ "r-26":{d:.1296,u:"annual_revenue = 1,200,000",v:"annual_revenue = 480,000",why:"An unverified agent memory contradicts the organization's recorded revenue."},
+ "r-08":{d:.01,u:"max_risk_used = 0.7",v:"max_risk = 0.6",why:"The decision cites a stale policy threshold."}};
+const fills={"org-2":"annual_revenue filled = 620,000, from the application's stated revenue","ra-4":'tier filled = "medium", from the decision that used it',
+ "app-6":"risk_score: not grounded (nothing recorded on its component)","ra-6":"risk_score: not grounded (nothing recorded on its component)"};
+const scen={
+ base:{v:null,energy:.6677,extra:[],title:"Audit as stored"},
+ bad:{v:"REJECT",energy:.6902,title:"Agent proposes decision 8",extraN:[{id:"dec-8",c:"dec",r:7}],extra:[{id:"r-95",t:"APPLIED_POLICY",a:"dec-8",b:"pol-1",d:.0225,u:"max_risk_used = 0.75",v:"max_risk = 0.6",why:"The new decision cites 0.75, but the policy says 0.6. The gate refuses the write and names this witness."},{id:"r-94",t:"INFORMED",a:"ra-1",b:"dec-8"}]},
+ good:{v:"ADMIT",energy:.6677,title:"Agent proposes application 7",extraN:[{id:"org-7",c:"org",r:7},{id:"app-7",c:"app",r:7},{id:"ra-7",c:"ra",r:7},{id:"dec-7",c:"dec",r:7}],extra:[{id:"r-90",t:"SUBMITTED",a:"org-7",b:"app-7"},{id:"r-91",t:"ASSESSED_BY",a:"app-7",b:"ra-7"},{id:"r-92",t:"INFORMED",a:"ra-7",b:"dec-7"},{id:"r-93",t:"APPLIED_POLICY",a:"dec-7",b:"pol-1"}]},
+ fix:{v:"ADMIT",energy:.6577,title:"Agent corrects decision 2",extra:[],fixed:"r-08"}};
+let cur="base",sel=null;
+const gs=$("gs");
+function drawG(){
+  const W=gs.clientWidth,H=gs.clientHeight,sc=scen[cur],small=W<520;
+  const nodes=N.concat(sc.extraN||[]);const rows=(sc.extraN?7:6);
+  const P=n=>({x:cols[n.c]*W,y:(n.r-.5)/rows*(H-40)+28});
+  const pos={};nodes.forEach(n=>pos[n.id]=P(n));
+  const edges=E.concat(sc.extra);
+  let s="";
+  if(!small)for(const k in cols)s+=`<text x="${cols[k]*W}" y="16" text-anchor="middle" fill="#c9bcd4" font-size="12">${nm[k]}</text>`;
+  for(const e of edges){const a=pos[e.a],b=pos[e.b];
+    const f=(sc.fixed===e.id)?null:(flags[e.id]||(e.d?e:null));
+    const topo=e.t==="PRECEDENT_FOR";
+    const mx=(a.x+b.x)/2,my=(a.y+b.y)/2-(topo?30:0);
+    const w=f?2.5+Math.sqrt(f.d)*14:1.6, c=f?"#ff8fa3":"#8f7aa8";
+    s+=`<path d="M${a.x},${a.y} Q${mx},${my} ${b.x},${b.y}" fill="none" stroke="${c}" stroke-width="${w}" ${topo?'stroke-dasharray="4 5" stroke="#c9bcd4"':''} opacity="${sel&&sel!==e.id?.45:1}" class="${f?'glow':''}"/>`;
+    s+=`<path d="M${a.x},${a.y} Q${mx},${my} ${b.x},${b.y}" fill="none" stroke="transparent" stroke-width="18" data-e="${e.id}" style="cursor:pointer"/>`;}
+  for(const n of nodes){const p=pos[n.id],fl=fills[n.id],r=small?5:7;
+    const ext=(sc.extraN||[]).some(x=>x.id===n.id);
+    s+=`<circle cx="${p.x}" cy="${p.y}" r="${r}" fill="${fl?'#1a0f1f':(ext?'#cfe9d9':'#fff')}" stroke="${fl?'#fff':'none'}" stroke-width="1.6" ${fl?'stroke-dasharray="2 2"':''} data-n="${n.id}" style="cursor:pointer"/>`;
+    if(!small||n.c==="pol")s+=`<text x="${p.x}" y="${p.y+19}" text-anchor="middle" fill="#c9bcd4" font-size="11">${n.id}</text>`;}
+  gs.innerHTML=s;
+}
+function insp(){
+  const sc=scen[cur];let h="";
+  if(sc.v)h+=`<span class="verdict ${sc.v==="ADMIT"?"v-admit":"v-reject"}">${sc.v}</span> `;
+  h+=`<h3 style="display:inline">${esc(sc.title)}</h3>`;
+  const all=Object.assign({},flags);sc.extra.forEach(e=>{if(e.d)all[e.id]=e});
+  if(sc.fixed)delete all[sc.fixed];
+  if(sel&&(all[sel]||E.concat(sc.extra).find(e=>e.id===sel))){
+    const e=E.concat(sc.extra).find(x=>x.id===sel),f=all[sel];
+    h+=`<p style="margin:10px 0 4px"><b>${esc(sel)}</b> · ${esc(e.a)} −[${esc(e.t)}]→ ${esc(e.b)}</p>`;
+    if(f)h+=`<div class="big" style="color:var(--rose)">discord ${f.d}</div><table><tr><td>${esc(e.a)}</td><td>${esc(f.u)}</td></tr><tr><td>${esc(e.b)}</td><td>${esc(f.v)}</td></tr></table><p>${esc(f.why)}</p>`;
+    else if(e.t==="PRECEDENT_FOR")h+=`<p>This relationship type has no agreement rule, so it is topology Neo4j keeps, not a consistency claim.</p>`;
+    else h+=`<p>The ${esc(prop[e.t]||"")} values agree across this relationship (discord 0).</p>`;
+  }else if(sel&&fills[sel]){h+=`<p style="margin-top:10px"><b>${esc(sel)}</b></p><p>${esc(fills[sel])}. Harmonic extension minimises total disagreement with recorded values held fixed, and its uniqueness is certified by relative H⁰.</p>`;}
+  else{const fl=Object.entries(all).sort((a,b)=>b[1].d-a[1].d);
+    h+=`<div class="big">${fl.length} conflict${fl.length===1?"":"s"}</div><table>`+fl.map(([k,f])=>`<tr><td>${esc(k)}</td><td>${f.d}</td></tr>`).join("")+`</table>`;
+    h+=`<p style="margin-top:12px">Total inconsistency energy ‖δx‖² = <b>${sc.energy}</b>${cur!=="base"?` (stored: 0.6677)`:""}. 45 coordinates, 26 agreement rows, 4 values filled (2 grounded).</p>`;
+    if(cur==="fix")h+=`<p>The fix removes one conflict and lowers the energy, so the gate admits it.</p>`;
+    if(cur==="good")h+=`<p>Every new fact agrees with its neighbours, so the energy is unchanged and the gate admits the write.</p>`;
+    if(cur==="bad")h+=`<p>The gate refuses the write because it adds a new observed conflict touching the delta. Click the glowing line from dec-8.</p>`;}
+  $("insp").innerHTML=h;
+}
+gs.addEventListener("click",ev=>{const t=ev.target;sel=t.dataset.e||t.dataset.n||null;drawG();insp();});
+for(const k of ["base","bad","good","fix"])$("b-"+k).addEventListener("click",()=>{cur=k;sel=k==="bad"?"r-95":null;for(const j of ["base","bad","good","fix"])$("b-"+j).setAttribute("aria-pressed",j===k);drawG();insp();});
+const ro1=new ResizeObserver(drawG);ro1.observe(gs);insp();
+
+// ---------- skill bench ----------
+const ks=$("ks");let km="hole";
+const notes={hole:"loan_approval has a hole, risk_model, typed application:App → tier:Tier. risk_pipeline_v0, whose output is a Score, is refused by the type check.",
+ comp:"Composite: risk_model is replaced by featurize → score → tierize, and wires through the interface are fused. The bridge law holds: H⁰ = 5, H¹ = 0 for both the composite and the glued sheaves.",
+ ok:"Faithful run trace-0193: every wire carries the same value at both ends. Drift energy is 0.",
+ drift:"Run trace-0207: the model emitted tier \"high\", but decide consumed \"medium\". Drift is located on exactly that wire (discord 0.09). The unlogged report input is filled as \"approve\"."};
+function drawK(){
+  const W=ks.clientWidth,H=ks.clientHeight,comp=km!=="hole",small=W<560;
+  const bw=small?78:118,bh=small?34:42;
+  const B={in:{x:.06,y:.5,l:"$in"},pc:{x:.3,y:.22,l:"policy_check"},rm:{x:.3,y:.72,l:"risk_model",hole:1},de:{x:.62,y:.47,l:"decide"},re:{x:.8,y:.2,l:"report"},out:{x:.95,y:.55,l:"$out"}};
+  if(comp){delete B.rm;Object.assign(B,{fz:{x:.2,y:.8,l:"featurize"},sc:{x:.36,y:.8,l:"score"},tz:{x:.5,y:.8,l:"tierize"}});B.de.x=.68;}
+  const p=k=>({x:B[k].x*W,y:B[k].y*H});
+  const w=comp?[["in","pc"],["in","fz",1],["fz","sc",1],["sc","tz"],["tz","de","tier"],["pc","de"],["de","re"],["de","out"],["re","out",1]]
+             :[["in","pc"],["in","rm",1],["rm","de","tier"],["pc","de"],["de","re"],["de","out"],["re","out",1]];
+  let s="";
+  for(const [a,b,t] of w){const A=p(a),Bp=p(b);const bad=km==="drift"&&t==="tier";const fill=km==="drift"&&a==="de"&&b==="re";
+    const x1=A.x+(a==="in"?12:bw/2),x2=Bp.x-(b==="out"?12:bw/2),mx=(x1+x2)/2;
+    s+=`<path d="M${x1},${A.y} C${mx},${A.y} ${mx},${Bp.y} ${x2},${Bp.y}" fill="none" stroke="${bad?"#ff8fa3":(t===1?"#6c5a7d":"#c9bcd4")}" stroke-width="${bad?4:2}" ${t===1?'stroke-dasharray="3 4"':''} ${fill?'stroke-dasharray="6 4"':''}/>`;
+    if(bad&&!small)s+=`<text x="${mx}" y="${(A.y+Bp.y)/2-10}" fill="#ff8fa3" font-size="13" text-anchor="middle">high → medium</text>`;
+    if((km==="ok")&&t==="tier"&&!small)s+=`<text x="${mx}" y="${(A.y+Bp.y)/2-10}" fill="#cfe9d9" font-size="13" text-anchor="middle">high = high</text>`;}
+  for(const k in B){const A=p(k),b=B[k];
+    if(k==="in"||k==="out"){s+=`<circle cx="${A.x}" cy="${A.y}" r="11" fill="#8f7aa8"/><text x="${A.x}" y="${A.y+28}" fill="#c9bcd4" font-size="12" text-anchor="middle">${b.l}</text>`;continue;}
+    const inner=comp&&["fz","sc","tz"].includes(k);
+    s+=`<rect x="${A.x-bw/2}" y="${A.y-bh/2}" width="${bw}" height="${bh}" rx="9" fill="${b.hole?"none":(inner?"#2f1f38":"#24162b")}" stroke="${b.hole?"#ff8fa3":(inner?"#cfe9d9":"#8f7aa8")}" stroke-width="1.6" ${b.hole?'stroke-dasharray="6 4"':''}/><text x="${A.x}" y="${A.y+5}" fill="#fff" font-size="${small?11:13}" text-anchor="middle">${b.l}</text>`;}
+  if(comp){const a=p("fz"),c=p("tz");s=`<rect x="${a.x-bw/2-12}" y="${a.y-bh/2-22}" width="${c.x-a.x+bw+24}" height="${bh+34}" rx="12" fill="none" stroke="#6c5a7d" stroke-dasharray="2 4"/><text x="${a.x-bw/2-4}" y="${a.y-bh/2-8}" fill="#c9bcd4" font-size="12">risk_model / risk_pipeline</text>`+s;}
+  ks.innerHTML=s;$("knote").textContent=notes[km];
+}
+for(const k of ["hole","comp","ok","drift"])$("k-"+k).addEventListener("click",()=>{km=k;for(const j of ["hole","comp","ok","drift"])$("k-"+j).setAttribute("aria-pressed",j===k);drawK();});
+const ro2=new ResizeObserver(drawK);ro2.observe(ks);
+
+// ---------- ledger ----------
+const L=[["C3 grouping invariance","Coordinate-split complex equals the node-grouped one: same H¹ and energy; H⁰ differs only by coordinates in no row","X","4,512"],
+ ["O2/O3 closure, interface","A well-typed composition is well-typed and keeps the outer interface; a mismatch is refused with nothing built","X","13,340 built · 444,820 refused"],
+ ["O4 unit","Substituting the unit box changes nothing, up to renaming","X","every skill × hole"],
+ ["O5 associativity","(f ∘ₕ g) ∘ₕ/ₖ k′ = f ∘ₕ (g ∘ₖ k′)","X","346,840"],
+ ["O6 interchange","Distinct holes can be filled in either order","X","90,828"],
+ ["K2 bridge","sheaf(f ∘ₕ g) has the H⁰/H¹ of sheaf(f) and sheaf(g) glued at h, checked through sheaf-core","X","13,340"],
+ ["G2/G3 soundness","Flags equal a direct oracle (no core call) on raw properties; consistent graphs have none","R + S","loan + 256"],
+ ["F3/F6 fill","Unique ⇔ relative H⁰ = 0; ungrounded values are marked, never presented as inferences","C + R","h0_rel = 1 ✓"],
+ ["F4 maximum principle","With equal gains, filled values lie within the recorded range","S","256 graphs"],
+ ["Γ1–Γ3 gate","An empty delta is admitted; a new or worsened observed conflict touching the delta is rejected and named","R","3 deltas"],
+ ["D1–D3 drift","Drift is located on exactly the wires whose recorded ends differ; unrecorded ports are filled","R","2 runs"],
+ ["E1/E3 emit","No injection (quoted keys, literal strings); never DELETE / DETACH / REMOVE / DROP","R","hostile inputs"],
+ ["G1 determinism","Byte-identical report on rerun (same host)","R","sha256"]];
+document.querySelector("#ledger tbody").innerHTML=L.map(r=>`<tr><td><b>${esc(r[0])}</b></td><td>${esc(r[1])}</td><td><span class="tier ${r[2]==="X"?"x":""}">${esc(r[2])}</span></td><td class="n">${esc(r[3])}</td></tr>`).join("");
+$("cp").addEventListener("click",async()=>{try{await navigator.clipboard.writeText($("cmds").textContent);$("cp").textContent="Copied";}catch(e){$("cp").textContent="Select and copy";}setTimeout(()=>$("cp").textContent="Copy",1600);});
+}
+</script>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</body>
+</html>

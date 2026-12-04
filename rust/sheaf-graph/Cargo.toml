@@ -1,0 +1,28 @@
+# sheaf-graph — coherence + composition layer for Neo4j context graphs (neo4j/ONTOLOGY.md).
+# Links sheaf-cli as a library (no subprocess). sheaf-core (../../../sheaf-core) is read-only; this crate lives outside
+# its workspace. No network code: Neo4j is reached through the Cypher files this tool emits (G4 fence).
+[package]
+name = "sheaf-graph"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85.1"
+license = "MIT"
+publish = false
+
+[lib]
+name = "sheaf_graph"
+path = "src/lib.rs"
+
+[[bin]]
+name = "sheaf-graph"
+path = "src/main.rs"
+
+[dependencies]
+sheaf-cli = { path = "../../../sheaf-core/crates/sheaf-cli" }
+serde = { version = "=1.0.219", features = ["derive"] }
+# no extra serde_json features: feature unification would change the core's sorted-key JSON (core G1)
+serde_json = "=1.0.140"
+sha2 = "0.10"
+
+[profile.release]
+debug = false

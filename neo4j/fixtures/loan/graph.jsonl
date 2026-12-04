@@ -1,0 +1,54 @@
+{"type":"node","id":"pol-1","labels":["Policy"],"properties":{"name":"SBA lending policy","version":"2026.3","max_risk":0.6}}
+{"type":"node","id":"org-1","labels":["Organization"],"properties":{"name":"Rosa's Bakery","annual_revenue":480000}}
+{"type":"node","id":"app-1","labels":["Application"],"properties":{"amount":60000,"stated_revenue":480000,"risk_score":0.31}}
+{"type":"node","id":"ra-1","labels":["RiskAssessment"],"properties":{"model":"risk-v4","risk_score":0.31,"tier":"low"}}
+{"type":"node","id":"dec-1","labels":["Decision"],"properties":{"outcome":"approve","tier_used":"low","max_risk_used":0.6}}
+{"type":"relationship","id":"r-01","label":"SUBMITTED","start":{"id":"org-1"},"end":{"id":"app-1"},"properties":{}}
+{"type":"relationship","id":"r-02","label":"ASSESSED_BY","start":{"id":"app-1"},"end":{"id":"ra-1"},"properties":{}}
+{"type":"relationship","id":"r-03","label":"INFORMED","start":{"id":"ra-1"},"end":{"id":"dec-1"},"properties":{}}
+{"type":"relationship","id":"r-04","label":"APPLIED_POLICY","start":{"id":"dec-1"},"end":{"id":"pol-1"},"properties":{}}
+{"type":"node","id":"org-2","labels":["Organization"],"properties":{"name":"Delta Bikes"}}
+{"type":"node","id":"app-2","labels":["Application"],"properties":{"amount":70000,"stated_revenue":620000,"risk_score":0.45}}
+{"type":"node","id":"ra-2","labels":["RiskAssessment"],"properties":{"model":"risk-v4","risk_score":0.45,"tier":"medium"}}
+{"type":"node","id":"dec-2","labels":["Decision"],"properties":{"outcome":"approve","tier_used":"medium","max_risk_used":0.7}}
+{"type":"relationship","id":"r-05","label":"SUBMITTED","start":{"id":"org-2"},"end":{"id":"app-2"},"properties":{}}
+{"type":"relationship","id":"r-06","label":"ASSESSED_BY","start":{"id":"app-2"},"end":{"id":"ra-2"},"properties":{}}
+{"type":"relationship","id":"r-07","label":"INFORMED","start":{"id":"ra-2"},"end":{"id":"dec-2"},"properties":{}}
+{"type":"relationship","id":"r-08","label":"APPLIED_POLICY","start":{"id":"dec-2"},"end":{"id":"pol-1"},"properties":{}}
+{"type":"node","id":"org-3","labels":["Organization"],"properties":{"name":"Ortiz Hardware","annual_revenue":910000}}
+{"type":"node","id":"app-3","labels":["Application"],"properties":{"amount":80000,"stated_revenue":910000,"risk_score":0.82}}
+{"type":"node","id":"ra-3","labels":["RiskAssessment"],"properties":{"model":"risk-v4","risk_score":0.41,"tier":"high"}}
+{"type":"node","id":"dec-3","labels":["Decision"],"properties":{"outcome":"deny","tier_used":"high","max_risk_used":0.6}}
+{"type":"relationship","id":"r-09","label":"SUBMITTED","start":{"id":"org-3"},"end":{"id":"app-3"},"properties":{}}
+{"type":"relationship","id":"r-10","label":"ASSESSED_BY","start":{"id":"app-3"},"end":{"id":"ra-3"},"properties":{}}
+{"type":"relationship","id":"r-11","label":"INFORMED","start":{"id":"ra-3"},"end":{"id":"dec-3"},"properties":{}}
+{"type":"relationship","id":"r-12","label":"APPLIED_POLICY","start":{"id":"dec-3"},"end":{"id":"pol-1"},"properties":{}}
+{"type":"node","id":"org-4","labels":["Organization"],"properties":{"name":"Lumen Cafe","annual_revenue":350000}}
+{"type":"node","id":"app-4","labels":["Application"],"properties":{"amount":90000,"stated_revenue":350000,"risk_score":0.52}}
+{"type":"node","id":"ra-4","labels":["RiskAssessment"],"properties":{"model":"risk-v4","risk_score":0.52}}
+{"type":"node","id":"dec-4","labels":["Decision"],"properties":{"outcome":"approve","tier_used":"medium","max_risk_used":0.6}}
+{"type":"relationship","id":"r-13","label":"SUBMITTED","start":{"id":"org-4"},"end":{"id":"app-4"},"properties":{}}
+{"type":"relationship","id":"r-14","label":"ASSESSED_BY","start":{"id":"app-4"},"end":{"id":"ra-4"},"properties":{}}
+{"type":"relationship","id":"r-15","label":"INFORMED","start":{"id":"ra-4"},"end":{"id":"dec-4"},"properties":{}}
+{"type":"relationship","id":"r-16","label":"APPLIED_POLICY","start":{"id":"dec-4"},"end":{"id":"pol-1"},"properties":{}}
+{"type":"node","id":"org-5","labels":["Organization"],"properties":{"name":"Nopal Foods","annual_revenue":480000}}
+{"type":"node","id":"app-5","labels":["Application"],"properties":{"amount":100000,"stated_revenue":480000,"risk_score":0.77}}
+{"type":"node","id":"ra-5","labels":["RiskAssessment"],"properties":{"model":"risk-v4","risk_score":0.77,"tier":"high"}}
+{"type":"node","id":"dec-5","labels":["Decision"],"properties":{"outcome":"approve","tier_used":"low","max_risk_used":0.6}}
+{"type":"relationship","id":"r-17","label":"SUBMITTED","start":{"id":"org-5"},"end":{"id":"app-5"},"properties":{}}
+{"type":"relationship","id":"r-18","label":"ASSESSED_BY","start":{"id":"app-5"},"end":{"id":"ra-5"},"properties":{}}
+{"type":"relationship","id":"r-19","label":"INFORMED","start":{"id":"ra-5"},"end":{"id":"dec-5"},"properties":{}}
+{"type":"relationship","id":"r-20","label":"APPLIED_POLICY","start":{"id":"dec-5"},"end":{"id":"pol-1"},"properties":{}}
+{"type":"node","id":"org-6","labels":["Organization"],"properties":{"name":"Kite Studio","annual_revenue":260000}}
+{"type":"node","id":"app-6","labels":["Application"],"properties":{"amount":110000,"stated_revenue":260000}}
+{"type":"node","id":"ra-6","labels":["RiskAssessment"],"properties":{"model":"risk-v4","tier":"medium"}}
+{"type":"node","id":"dec-6","labels":["Decision"],"properties":{"outcome":"approve","tier_used":"medium","max_risk_used":0.6}}
+{"type":"relationship","id":"r-21","label":"SUBMITTED","start":{"id":"org-6"},"end":{"id":"app-6"},"properties":{}}
+{"type":"relationship","id":"r-22","label":"ASSESSED_BY","start":{"id":"app-6"},"end":{"id":"ra-6"},"properties":{}}
+{"type":"relationship","id":"r-23","label":"INFORMED","start":{"id":"ra-6"},"end":{"id":"dec-6"},"properties":{}}
+{"type":"relationship","id":"r-24","label":"APPLIED_POLICY","start":{"id":"dec-6"},"end":{"id":"pol-1"},"properties":{}}
+{"type":"node","id":"mem-1","labels":["Memory"],"properties":{"source":"call transcript 2026-11-02","annual_revenue":480000}}
+{"type":"relationship","id":"r-25","label":"ABOUT","start":{"id":"mem-1"},"end":{"id":"org-1"},"properties":{}}
+{"type":"node","id":"mem-5","labels":["Memory"],"properties":{"source":"agent note, unverified","annual_revenue":1200000}}
+{"type":"relationship","id":"r-26","label":"ABOUT","start":{"id":"mem-5"},"end":{"id":"org-5"},"properties":{}}
+{"type":"relationship","id":"r-27","label":"PRECEDENT_FOR","start":{"id":"dec-1"},"end":{"id":"dec-4"},"properties":{}}

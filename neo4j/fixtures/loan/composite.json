@@ -1,0 +1,171 @@
+{
+  "name": "loan_approval∘[risk_model]risk_pipeline",
+  "inputs": [
+    {
+      "name": "application",
+      "ty": "App"
+    },
+    {
+      "name": "credit",
+      "ty": "Score"
+    }
+  ],
+  "outputs": [
+    {
+      "name": "decision",
+      "ty": "Outcome"
+    },
+    {
+      "name": "memo",
+      "ty": "Text"
+    }
+  ],
+  "steps": [
+    {
+      "id": "policy_check",
+      "kind": "script",
+      "inputs": [
+        {
+          "name": "application",
+          "ty": "App"
+        },
+        {
+          "name": "credit",
+          "ty": "Score"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "eligible",
+          "ty": "Flag"
+        }
+      ]
+    },
+    {
+      "id": "decide",
+      "kind": "script",
+      "inputs": [
+        {
+          "name": "eligible",
+          "ty": "Flag"
+        },
+        {
+          "name": "tier",
+          "ty": "Tier"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "decision",
+          "ty": "Outcome"
+        }
+      ]
+    },
+    {
+      "id": "report",
+      "kind": "nl",
+      "inputs": [
+        {
+          "name": "decision",
+          "ty": "Outcome"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "memo",
+          "ty": "Text"
+        }
+      ]
+    },
+    {
+      "id": "risk_model/featurize",
+      "kind": "script",
+      "inputs": [
+        {
+          "name": "application",
+          "ty": "App"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "features",
+          "ty": "Features"
+        }
+      ]
+    },
+    {
+      "id": "risk_model/score",
+      "kind": "script",
+      "inputs": [
+        {
+          "name": "features",
+          "ty": "Features"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "score",
+          "ty": "Score"
+        }
+      ]
+    },
+    {
+      "id": "risk_model/tierize",
+      "kind": "script",
+      "inputs": [
+        {
+          "name": "score",
+          "ty": "Score"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "tier",
+          "ty": "Tier"
+        }
+      ]
+    }
+  ],
+  "wires": [
+    {
+      "from": "$in.application",
+      "to": "policy_check.application"
+    },
+    {
+      "from": "$in.credit",
+      "to": "policy_check.credit"
+    },
+    {
+      "from": "policy_check.eligible",
+      "to": "decide.eligible"
+    },
+    {
+      "from": "decide.decision",
+      "to": "report.decision"
+    },
+    {
+      "from": "decide.decision",
+      "to": "$out.decision"
+    },
+    {
+      "from": "report.memo",
+      "to": "$out.memo"
+    },
+    {
+      "from": "$in.application",
+      "to": "risk_model/featurize.application"
+    },
+    {
+      "from": "risk_model/featurize.features",
+      "to": "risk_model/score.features"
+    },
+    {
+      "from": "risk_model/score.score",
+      "to": "risk_model/tierize.score"
+    },
+    {
+      "from": "risk_model/tierize.tier",
+      "to": "decide.tier"
+    }
+  ]
+}

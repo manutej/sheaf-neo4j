@@ -1,0 +1,48 @@
+{
+  "types": {
+    "App": "opaque", "Text": "opaque", "Features": "opaque",
+    "Flag": "bool", "Score": "number",
+    "Tier": { "ordinal": { "low": 0.2, "medium": 0.5, "high": 0.8 } },
+    "Outcome": { "ordinal": { "deny": 0, "approve": 1 } }
+  },
+  "skills": [
+    { "name": "loan_approval",
+      "inputs":  [ { "name": "application", "ty": "App" }, { "name": "credit", "ty": "Score" } ],
+      "outputs": [ { "name": "decision", "ty": "Outcome" }, { "name": "memo", "ty": "Text" } ],
+      "steps": [
+        { "id": "policy_check", "kind": "script", "inputs": [ { "name": "application", "ty": "App" }, { "name": "credit", "ty": "Score" } ], "outputs": [ { "name": "eligible", "ty": "Flag" } ] },
+        { "id": "risk_model",   "kind": "hole",   "inputs": [ { "name": "application", "ty": "App" } ], "outputs": [ { "name": "tier", "ty": "Tier" } ] },
+        { "id": "decide",       "kind": "script", "inputs": [ { "name": "eligible", "ty": "Flag" }, { "name": "tier", "ty": "Tier" } ], "outputs": [ { "name": "decision", "ty": "Outcome" } ] },
+        { "id": "report",       "kind": "nl",     "inputs": [ { "name": "decision", "ty": "Outcome" } ], "outputs": [ { "name": "memo", "ty": "Text" } ] }
+      ],
+      "wires": [
+        { "from": "$in.application",      "to": "policy_check.application" },
+        { "from": "$in.credit",           "to": "policy_check.credit" },
+        { "from": "$in.application",      "to": "risk_model.application" },
+        { "from": "policy_check.eligible","to": "decide.eligible" },
+        { "from": "risk_model.tier",      "to": "decide.tier" },
+        { "from": "decide.decision",      "to": "report.decision" },
+        { "from": "decide.decision",      "to": "$out.decision" },
+        { "from": "report.memo",          "to": "$out.memo" }
+      ] },
+    { "name": "risk_pipeline",
+      "inputs":  [ { "name": "application", "ty": "App" } ],
+      "outputs": [ { "name": "tier", "ty": "Tier" } ],
+      "steps": [
+        { "id": "featurize", "kind": "script", "inputs": [ { "name": "application", "ty": "App" } ], "outputs": [ { "name": "features", "ty": "Features" } ] },
+        { "id": "score",     "kind": "script", "inputs": [ { "name": "features", "ty": "Features" } ], "outputs": [ { "name": "score", "ty": "Score" } ] },
+        { "id": "tierize",   "kind": "script", "inputs": [ { "name": "score", "ty": "Score" } ], "outputs": [ { "name": "tier", "ty": "Tier" } ] }
+      ],
+      "wires": [
+        { "from": "$in.application",   "to": "featurize.application" },
+        { "from": "featurize.features","to": "score.features" },
+        { "from": "score.score",       "to": "tierize.score" },
+        { "from": "tierize.tier",      "to": "$out.tier" }
+      ] },
+    { "name": "risk_pipeline_v0",
+      "inputs":  [ { "name": "application", "ty": "App" } ],
+      "outputs": [ { "name": "tier", "ty": "Score" } ],
+      "steps": [ { "id": "score", "kind": "script", "inputs": [ { "name": "application", "ty": "App" } ], "outputs": [ { "name": "score", "ty": "Score" } ] } ],
+      "wires": [ { "from": "$in.application", "to": "score.application" }, { "from": "score.score", "to": "$out.tier" } ] }
+  ]
+}

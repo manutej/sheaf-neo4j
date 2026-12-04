@@ -1,0 +1,3 @@
+{"type":"node","id":"dec-8","labels":["Decision"],"properties":{"outcome":"approve","tier_used":"low","max_risk_used":0.75}}
+{"type":"relationship","id":"r-94","label":"INFORMED","start":{"id":"ra-1"},"end":{"id":"dec-8"},"properties":{}}
+{"type":"relationship","id":"r-95","label":"APPLIED_POLICY","start":{"id":"dec-8"},"end":{"id":"pol-1"},"properties":{}}

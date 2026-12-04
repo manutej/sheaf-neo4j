@@ -1,0 +1,4 @@
+{ "format": "sheaf-graph/run-v1", "skill": "loan_approval∘[risk_model]risk_pipeline", "run": "trace-0193",
+  "values": { "src:$in.credit": 0.7, "tgt:policy_check.credit": 0.7, "src:policy_check.eligible": true, "tgt:decide.eligible": true,
+              "src:risk_model/score.score": 0.82, "tgt:risk_model/tierize.score": 0.82, "src:risk_model/tierize.tier": "high",
+              "tgt:decide.tier": "high", "src:decide.decision": "deny", "tgt:report.decision": "deny", "tgt:$out.decision": "deny" } }

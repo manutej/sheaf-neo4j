@@ -1,0 +1,22 @@
+{
+  "format": "sheaf-schema/v1",
+  "policy": { "tau": 1e-6, "epsilon": 1e-9, "seed": 1 },
+  "labels": {
+    "Organization":   { "revenue": { "prop": "annual_revenue", "encode": { "affine": [0, 2000000] } } },
+    "Memory":         { "revenue": { "prop": "annual_revenue", "encode": { "affine": [0, 2000000] } } },
+    "Application":    { "revenue": { "prop": "stated_revenue", "encode": { "affine": [0, 2000000] } },
+                        "risk":    { "prop": "risk_score",     "encode": { "affine": [0, 1] } } },
+    "RiskAssessment": { "risk":    { "prop": "risk_score",     "encode": { "affine": [0, 1] } },
+                        "tier":    { "prop": "tier",           "encode": { "ordinal": { "low": 0.2, "medium": 0.5, "high": 0.8 } } } },
+    "Decision":       { "tier":    { "prop": "tier_used",      "encode": { "ordinal": { "low": 0.2, "medium": 0.5, "high": 0.8 } } },
+                        "max_risk":{ "prop": "max_risk_used",  "encode": "number" } },
+    "Policy":         { "max_risk":{ "prop": "max_risk",       "encode": "number" } }
+  },
+  "relations": {
+    "SUBMITTED":      { "from": "Organization",   "to": "Application",    "agree": [ { "u": "revenue",  "v": "revenue" } ] },
+    "ASSESSED_BY":    { "from": "Application",    "to": "RiskAssessment", "agree": [ { "u": "risk",     "v": "risk" } ] },
+    "INFORMED":       { "from": "RiskAssessment", "to": "Decision",       "agree": [ { "u": "tier",     "v": "tier" } ] },
+    "APPLIED_POLICY": { "from": "Decision",       "to": "Policy",         "agree": [ { "u": "max_risk", "v": "max_risk" } ] },
+    "ABOUT":          { "from": "Memory",         "to": "Organization",   "agree": [ { "u": "revenue",  "v": "revenue" } ] }
+  }
+}

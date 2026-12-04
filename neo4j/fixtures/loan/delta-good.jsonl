@@ -1,0 +1,8 @@
+{"type":"node","id":"org-7","labels":["Organization"],"properties":{"name":"Agave Print","annual_revenue":300000}}
+{"type":"node","id":"app-7","labels":["Application"],"properties":{"amount":40000,"stated_revenue":300000,"risk_score":0.38}}
+{"type":"node","id":"ra-7","labels":["RiskAssessment"],"properties":{"model":"risk-v4","risk_score":0.38,"tier":"low"}}
+{"type":"node","id":"dec-7","labels":["Decision"],"properties":{"outcome":"approve","tier_used":"low","max_risk_used":0.6}}
+{"type":"relationship","id":"r-90","label":"SUBMITTED","start":{"id":"org-7"},"end":{"id":"app-7"},"properties":{}}
+{"type":"relationship","id":"r-91","label":"ASSESSED_BY","start":{"id":"app-7"},"end":{"id":"ra-7"},"properties":{}}
+{"type":"relationship","id":"r-92","label":"INFORMED","start":{"id":"ra-7"},"end":{"id":"dec-7"},"properties":{}}
+{"type":"relationship","id":"r-93","label":"APPLIED_POLICY","start":{"id":"dec-7"},"end":{"id":"pol-1"},"properties":{}}

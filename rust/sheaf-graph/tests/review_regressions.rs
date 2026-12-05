@@ -149,7 +149,7 @@ fn p2_8_drift_is_strict_about_its_inputs() {
     assert!(drift(&c, &sf.types, &r, f64::NAN).is_err());
     let mut wrong = r.clone(); wrong.skill = "other".into(); assert!(drift(&c, &sf.types, &wrong, 1e-6).is_err());
     r.values = r.values.into_iter().map(|(k, v)| (k.replace("src:", "source:").replace("tgt:", "target:"), v)).collect();
-    assert!(drift(&c, &sf.types, &r, 1e-6).unwrap_err().contains("no run value"));
+    assert!(drift(&c, &sf.types, &r, 1e-6).unwrap_err().contains("name no port end"));
 }
 #[test]
 fn p2_9_unknown_fields_are_refused() {
@@ -265,4 +265,77 @@ fn g5_glued_faithful_runs_are_faithful() {
     for (k, v) in rg { if k.contains("$in.") || k.contains("$out.") { continue; } let (role, rest) = k.split_once(':').unwrap(); glued.insert(format!("{role}:risk_model/{rest}"), v); }
     let d = drift(&c, &sf.types, &run(&c, glued), 1e-6).unwrap();
     assert_eq!(d.verdict, "faithful", "{:?}", d.drift); assert!(d.warnings.is_empty(), "{:?}", d.warnings);
+}
+
+// ---------------- re-check findings (REVIEW "Re-check (after fixes)") ----------------
+#[test]
+fn n1_illtyped_value_cannot_enter_over_two_writes() {
+    let (s, t) = one_coord(&[("T", 1.0, 1.0)]);
+    let base = ingest(&node("a", &["N"], json!({"x": 0}))).unwrap();
+    let step1 = parse_lines(&node("z", &["N"], json!({"x": "5.0"}))).unwrap();
+    assert_eq!(sheaf_graph::gate::gate(&base, &step1, &s, &t).unwrap().decision, "REJECT", "unlinked node with an unreadable schema coordinate");
+    let mid = base.merge(&step1).unwrap(); // suppose it got in some other way
+    let v = sheaf_graph::gate::gate(&mid, &parse_lines(&rel("e", "T", "a", "z")).unwrap(), &s, &t).unwrap();
+    assert_eq!(v.decision, "REJECT", "linking pulls the unreadable value into the complex"); assert_eq!(v.illtyped[0].node, "z");
+}
+#[test]
+fn n2_coordinate_names_and_nested_maps_are_refused() {
+    let t = json!({"format":"sheaf-schema/v1","labels":{"N":{"x` IF NOT EXISTS\nMATCH (m) DETACH DELETE m //":{"prop":"x"}}},"relations":{}}).to_string();
+    assert!(load(&t).is_err());
+    let g = ingest(&node("a", &["N"], json!({"m": {"k`": 1}}))).unwrap(); assert!(sheaf_graph::cypher::load(&g).is_err());
+    let g = ingest(&node("a", &["N"], json!({"sg_id": "mine"}))).unwrap(); assert!(sheaf_graph::cypher::load(&g).unwrap_err().contains("reserved"));
+}
+#[test]
+fn n3_holonomy_is_exact_on_long_gain_chains() {
+    for (len, gu, gv) in [(1100usize, 2.0, 1.0), (1200, 1.0, 2.0), (20_000, 3.0, 1.0)] { // unpinned paths: trees always carry a free section
+        let (s, _) = one_coord(&[("T", gu, gv)]);
+        let mut l = vec![]; for i in 0..=len { l.push(node(&format!("v{i}"), &["N"], json!({}))); }
+        for i in 0..len { l.push(rel(&format!("e{i}"), "T", &format!("v{i}"), &format!("v{}", i + 1))); }
+        let cs = sheaf_graph::compile::compile(&ingest(&l.join("\n")).unwrap(), &s).unwrap(); let comp = cs.components();
+        assert!(sheaf_graph::coherence::has_free_section(&cs, &comp, comp[0]), "path len {len}");
+    }
+    // a gain-½ path feeding a holonomy-2 triangle never carries a free section, however long the path
+    let (s, _) = one_coord(&[("H", 0.5, 1.0), ("ID", 1.0, 1.0), ("DBL", 2.0, 1.0)]);
+    let mut l = vec![]; let len = 1200;
+    for i in 0..=len { l.push(node(&format!("p{i}"), &["N"], json!({}))); }
+    for i in 0..len { l.push(rel(&format!("h{i}"), "H", &format!("p{i}"), &format!("p{}", i + 1))); }
+    for n in ["a", "b"] { l.push(node(n, &["N"], json!({}))); }
+    l.push(rel("t1", "ID", &format!("p{len}"), "a")); l.push(rel("t2", "ID", "a", "b")); l.push(rel("t3", "DBL", "b", &format!("p{len}")));
+    let cs = sheaf_graph::compile::compile(&ingest(&l.join("\n")).unwrap(), &s).unwrap(); let comp = cs.components();
+    assert!(!sheaf_graph::coherence::has_free_section(&cs, &comp, comp[0]));
+}
+#[test]
+fn n4_touching_an_old_contradiction_is_not_blamed() {
+    let (s, t) = one_coord(&[("T", 1.0, 1.0)]);
+    let base = ingest(&[node("a", &["N"], json!({"x": 0})), node("b", &["N"], json!({})), node("c", &["N"], json!({"x": 1})), rel("e1", "T", "a", "b"), rel("e2", "T", "b", "c")].join("\n")).unwrap();
+    let d = parse_lines(&[node("d", &["N"], json!({"x": 0.5})), rel("e3", "T", "d", "b")].join("\n")).unwrap();
+    let v = sheaf_graph::gate::gate(&base, &d, &s, &t).unwrap();
+    assert_eq!(v.decision, "ADMIT", "{:?}", v.reasons); assert!(v.energy_delta.abs() < 1e-12);
+}
+#[test]
+fn n5_every_reject_names_something() {
+    let (s, t) = one_coord(&[("T", 1.0, 1.0)]);
+    let base = ingest(&[node("a", &["N"], json!({"x": 0})), node("b", &["N"], json!({"x": 0})), rel("e", "T", "a", "b")].join("\n")).unwrap();
+    let v = sheaf_graph::gate::gate(&base, &parse_lines(&node("a", &["N"], json!({"x": 0.0005}))).unwrap(), &s, &t).unwrap();
+    assert_eq!(v.decision, "REJECT"); assert!(v.witnesses.is_empty(), "the rise 2.5e-7 is below tau");
+    assert!(v.reasons.iter().any(|r| r.contains("e (+")), "{:?}", v.reasons);
+}
+#[test]
+fn drift_refuses_half_misspelt_runs_and_lists_opaque_ends() {
+    let sf = load_skills(&fixture("skills.json")).unwrap();
+    let c: Skill = serde_json::from_str(&fixture("composite.json")).unwrap();
+    let mut r: Run = serde_json::from_str(&fixture("run-drift.json")).unwrap();
+    let v = r.values.remove("tgt:decide.tier").unwrap(); r.values.insert("tgt:decide.teir".into(), v);
+    assert!(drift(&c, &sf.types, &r, 1e-6).unwrap_err().contains("decide.teir"));
+    let mut ok: Run = serde_json::from_str(&fixture("run-faithful.json")).unwrap();
+    ok.values.insert("src:risk_model/featurize.features".into(), json!("…"));
+    let d = drift(&c, &sf.types, &ok, 1e-6).unwrap(); assert_eq!(d.verdict, "faithful");
+    assert!(d.warnings.iter().any(|w| w.contains("opaque port end")));
+}
+#[test]
+fn encoded_magnitude_is_bounded_too() {
+    let t = json!({"format":"sheaf-schema/v1","labels":{"N":{"x":{"prop":"x","encode":{"affine":[0, 1e-10]}}}},"relations":{"T":{"from":"N","to":"N","agree":[{"u":"x","v":"x"}]}}}).to_string();
+    let s = load(&t).unwrap();
+    let g = ingest(&[node("a", &["N"], json!({"x": 1e70})), node("b", &["N"], json!({"x": 0})), rel("e", "T", "a", "b")].join("\n")).unwrap();
+    let a = audit(&g, &s, &t).unwrap(); assert_eq!(a.illtyped[0].node, "a"); assert_eq!(a.summary.verdict, "illtyped");
 }

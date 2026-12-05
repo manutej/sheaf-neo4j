@@ -13,7 +13,7 @@ use std::fmt::Write;
 pub fn lit_str(s: &str) -> String { serde_json::to_string(s).unwrap() }
 /// A backtick-quoted identifier. Callers pass only names that satisfy `schema::safe_name` (no backslash — Cypher
 /// interprets \uXXXX inside backticks — no control characters, non-empty); `checked_ident` enforces it.
-pub fn ident(s: &str) -> String { format!("`{}`", s.replace('`', "``")) }
+pub fn ident(s: &str) -> String { debug_assert!(crate::schema::safe_name(s), "unchecked identifier {s:?}"); format!("`{}`", s.replace('`', "``")) }
 pub fn checked_ident(s: &str) -> Result<String, String> {
     if crate::schema::safe_name(s) { Ok(ident(s)) } else { Err(format!("name {s:?} cannot be emitted safely (empty, a backslash, or a control character)")) }
 }
@@ -40,7 +40,9 @@ pub fn writeback(a: &AuditReport, run_id: &str) -> String {
     let _ = writeln!(out, "// sheaf-graph writeback . run {} . graph sha256 {} . schema sha256 {}\n// Idempotent (MATCH/MERGE/SET only). Never deletes. Generated - do not hand-edit.\n", comment_safe(run_id), a.graph_sha256, a.schema_sha256);
     let s = &a.summary;
     let run = serde_json::json!({"run": run_id, "verdict": s.verdict, "h0": s.h0, "h1": s.h1, "energy": s.energy, "flags": s.flags,
-        "flags_observed": s.flags_observed, "fills": s.fills, "tau": s.tau, "graph_sha256": a.graph_sha256, "schema_sha256": a.schema_sha256});
+        "flags_observed": s.flags_observed, "fills": s.fills, "tau": s.tau, "graph_sha256": a.graph_sha256, "schema_sha256": a.schema_sha256,
+        "component_conflicts": s.component_conflicts, "illtyped": s.illtyped,
+        "component_conflicts_detail": serde_json::to_string(&a.component_conflicts).unwrap(), "illtyped_detail": serde_json::to_string(&a.illtyped).unwrap()});
     let _ = writeln!(out, "MERGE (run:SheafRun {{run: {}}}) SET run += {};\n", lit_str(run_id), lit(&run));
     // a re-run under the same id first marks this run's earlier obstructions superseded (SET only; P2-10)
     let _ = writeln!(out, "MATCH (:SheafRun {{run: {}}})-[:FOUND]->(old:SheafObstruction) SET old.superseded = true;\n", lit_str(run_id));
@@ -104,8 +106,17 @@ pub fn skill(sk: &Skill) -> Result<String, String> {
 
 /// Load a JSONL graph into an empty database (demo / test). Every element keeps its id in `sg_id`. CREATE only.
 pub fn load(g: &crate::graph::Graph) -> Result<String, String> {
-    for n in &g.nodes { for l in &n.labels { checked_ident(l)?; } for k in n.props.keys() { checked_ident(k)?; } }
-    for r in &g.rels { checked_ident(&r.ty)?; for k in r.props.keys() { checked_ident(k)?; } }
+    // Neo4j properties are scalars or lists of scalars: a map (whose keys would need quoting too) is refused, and so is
+    // a user property named sg_id, which the loader owns (REVIEW N2, P3-7)
+    let storable = |owner: &str, k: &str, v: &Value| -> Result<(), String> {
+        checked_ident(k)?;
+        if k == "sg_id" { return Err(format!("{owner}: property sg_id is reserved by the loader")); }
+        let scalar = |x: &Value| !(x.is_object() || x.is_array());
+        match v { Value::Object(_) => Err(format!("{owner}.{k}: a map is not a storable property")),
+                  Value::Array(a) if !a.iter().all(|x| scalar(x) && !x.is_null()) => Err(format!("{owner}.{k}: a list must hold non-null scalars")),
+                  _ => Ok(()) } };
+    for n in &g.nodes { for l in &n.labels { checked_ident(l)?; } for (k, v) in &n.props { storable(&n.id, k, v)?; } }
+    for r in &g.rels { checked_ident(&r.ty)?; for (k, v) in &r.props { storable(&r.id, k, v)?; } }
     let mut out = String::from("// sheaf-graph fixture loader: run on an EMPTY database. CREATE only. Generated — do not hand-edit.\n");
     let mut labels: std::collections::BTreeSet<&str> = Default::default();
     for n in &g.nodes { for l in &n.labels { labels.insert(l); } }

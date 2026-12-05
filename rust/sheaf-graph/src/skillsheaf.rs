@@ -113,9 +113,15 @@ pub fn drift(s: &Skill, types: &Types, run: &Run, tau: f64) -> Result<DriftRepor
     if !run.skill.is_empty() && run.skill != s.name { return Err(format!("run {} was recorded for skill {:?}, not {:?}", run.run, run.skill, s.name)); }
     let mut cs = skill_sheaf(s, types, "");
     let mut warnings = vec![]; let mut matched = 0usize; let mut illtyped = vec![];
+    // every port end of the skill, typed or opaque: a run key outside this set is a typo or the wrong skill (REVIEW N6)
+    let mut ends: std::collections::BTreeSet<String> = s.inputs.iter().map(|p| format!("src:{IN}.{}", p.name)).collect();
+    ends.extend(s.outputs.iter().map(|p| format!("tgt:{OUT}.{}", p.name)));
+    for st in &s.steps { ends.extend(st.inputs.iter().map(|p| format!("tgt:{}.{}", st.id, p.name))); ends.extend(st.outputs.iter().map(|p| format!("src:{}.{}", st.id, p.name))); }
+    let unknown: Vec<&String> = run.values.keys().filter(|k| !ends.contains(*k)).collect();
+    if !unknown.is_empty() { return Err(format!("run {} has keys that name no port end of {}: {:?}", run.run, s.name, unknown)); }
     for (k, v) in &run.values {
         match cs.nodes.iter_mut().find(|n| &n.id == k) {
-            None => warnings.push(format!("run value {k} names no typed port end of {}", s.name)),
+            None => warnings.push(format!("{k} is an opaque port end: recorded, not checked")),
             Some(n) => { matched += 1; n.raw = Some(v.clone()); match types.get(&n.prop).map(|e| encode(e, Some(v))) {
                 Some(Enc::Value(x)) => n.value = Some(x), Some(Enc::Missing) | None => {},
                 Some(Enc::Bad(why)) => illtyped.push(format!("{k} = {v}: {why}")) } }

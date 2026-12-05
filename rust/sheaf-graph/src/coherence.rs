@@ -78,20 +78,28 @@ pub struct Filled { pub x: Vec<f64>, pub filled: Vec<bool>, pub grounded: Vec<bo
                     pub h0_relative: Option<usize>, pub converged: Option<bool>, pub residual: Option<f64>, pub comp: Vec<usize> }
 
 /// Does a component carry a non-zero section? For scalar stalks: iff every cycle's gain product is 1 (trivial
-/// holonomy). Propagate x_v = (g_u/g_v)·x_u from x_root = 1 along a spanning tree and test every row.
+/// holonomy). Propagate x_v = (g_u/g_v)·x_u from x_root = 1 along a spanning tree and test every row — in
+/// log-magnitude and sign, so long gain chains neither overflow nor underflow (REVIEW N3). Exact-arithmetic statement
+/// on the gains as given (up to a 1e-9 tolerance on summed logs); the core's h0_relative is a numerical rank — the
+/// report keeps both and says which is which.
 pub fn has_free_section(cs: &CoordSheaf, comp: &[usize], c: usize) -> bool {
-    let n = cs.nodes.len(); let mut val: Vec<Option<f64>> = vec![None; n];
+    let n = cs.nodes.len(); let mut val: Vec<Option<(f64, bool)>> = vec![None; n]; // (ln|x|, x < 0)
     let Some(root) = (0..n).find(|&i| comp[i] == c) else { return false };
-    val[root] = Some(1.0);
+    val[root] = Some((0.0, false));
+    let lg = |g: f64| (g.abs().ln(), g < 0.0);
     let rows: Vec<_> = cs.rows.iter().filter(|r| comp[r.u] == c).collect();
-    let mut changed = true;
-    while changed { changed = false; for r in &rows {
+    let mut adj: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
+    for (k, r) in rows.iter().enumerate() { adj.entry(r.u).or_default().push(k); adj.entry(r.v).or_default().push(k); }
+    let mut stack = vec![root];
+    while let Some(i) = stack.pop() { for &k in adj.get(&i).map(|v| v.as_slice()).unwrap_or(&[]) { let r = rows[k];
+        let (gu, gv) = (lg(r.gu), lg(r.gv));
         match (val[r.u], val[r.v]) {
-            (Some(a), None) => { val[r.v] = Some(r.gu * a / r.gv); changed = true; }
-            (None, Some(b)) => { val[r.u] = Some(r.gv * b / r.gu); changed = true; }
+            (Some((a, sa)), None) => { val[r.v] = Some((gu.0 + a - gv.0, gu.1 ^ sa ^ gv.1)); stack.push(r.v); }
+            (None, Some((b, sb))) => { val[r.u] = Some((gv.0 + b - gu.0, gv.1 ^ sb ^ gu.1)); stack.push(r.u); }
             _ => {}
         } } }
-    rows.iter().all(|r| { let (a, b) = (val[r.u].unwrap(), val[r.v].unwrap()); (r.gv * b - r.gu * a).abs() <= 1e-12 * (r.gv * b).abs().max((r.gu * a).abs()).max(1e-300) })
+    rows.iter().all(|r| { let ((a, sa), (b, sb)) = (val[r.u].unwrap(), val[r.v].unwrap()); let (gu, gv) = (lg(r.gu), lg(r.gv));
+        ((gv.0 + b) - (gu.0 + a)).abs() <= 1e-9 * (1.0 + (gv.0 + b).abs()) && (gv.1 ^ sb) == (gu.1 ^ sa) })
 }
 
 /// 1.4 fill (F1–F6).

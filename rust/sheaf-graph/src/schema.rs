@@ -79,7 +79,7 @@ pub fn check(s: &Schema) -> Vec<String> {
     if !(s.policy.tau.is_finite() && s.policy.tau >= 0.0) { v.push("policy.tau must be finite and >= 0".into()); }
     if !(s.policy.epsilon.is_finite() && s.policy.epsilon >= 0.0) { v.push("policy.epsilon must be finite and >= 0".into()); }
     for (label, coords) in &s.labels { for (name, c) in coords {
-        if name.contains('.') || name.contains('#') { v.push(format!("{label}.{name}: coordinate names may not contain '.' or '#'")); }
+        if name.contains('.') || name.contains('#') || !safe_name(name) { v.push(format!("{label}.{name:?}: coordinate names may not be empty or contain '.', '#', a backslash or control characters")); }
         match &c.encode {
             Encode::Affine([lo, hi]) => if !(lo.is_finite() && hi.is_finite() && lo < hi) { v.push(format!("{label}.{name}: affine needs finite lo < hi")); },
             Encode::Ordinal(t) => { if t.is_empty() { v.push(format!("{label}.{name}: empty ordinal table")); }
@@ -124,7 +124,10 @@ pub fn encode(e: &Encode, raw: Option<&Value>) -> Enc {
     match e {
         Encode::Number => num().map(Enc::Value).unwrap_or_else(|| Enc::Bad(format!("expected a number, got {raw}"))),
         Encode::Bool => match raw { Value::Bool(b) => Enc::Value(if *b { 1.0 } else { 0.0 }), _ => Enc::Bad(format!("expected a boolean, got {raw}")) },
-        Encode::Affine([lo, hi]) => num().map(|x| Enc::Value((x - lo) / (hi - lo))).unwrap_or_else(|| Enc::Bad(format!("expected a number, got {raw}"))),
+        Encode::Affine([lo, hi]) => match num().map(|x| (x - lo) / (hi - lo)) {
+            Some(y) if y.is_finite() && y.abs() <= 1e75 => Enc::Value(y),
+            Some(y) => Enc::Bad(format!("{raw} encodes to {y:e}, beyond the core's bound 1e75")),
+            None => Enc::Bad(format!("expected a number, got {raw}")) },
         Encode::Ordinal(t) => match raw.as_str().and_then(|s| t.get(s)) { Some(x) => Enc::Value(*x),
                                                                           None => Enc::Bad(format!("{raw} is not in the ordinal table")) },
     }

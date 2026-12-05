@@ -21,8 +21,6 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 pub enum View { Accepted, Claims }
 /// v1 name kept for callers: the Claims view.
-#[allow(non_upper_case_globals)]
-impl View { pub const AllClaims: View = View::Claims; }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Claim { pub fact: String, pub agent: String, pub source: String, pub value: Value, pub tx: Stamp, pub quarantined: bool }
@@ -52,12 +50,17 @@ fn survivors<'a>(facts: &[&'a Fact], v: i64, warnings: &mut Vec<String>) -> Vec<
     let by_id: HashMap<&str, &Fact> = facts.iter().map(|f| (f.id.as_str(), *f)).collect();
     let mut retracted: std::collections::HashSet<&str> = Default::default();
     let mut closed_from: HashMap<&str, i64> = HashMap::new();
-    for f in facts { if let (Op::Retract | Op::Supersede, Some(t)) = (f.op, f.target.as_deref()) {
+    // a withdrawal is an action, not evidence: a quarantined retract or supersede withdraws nothing, in either view
+    // (its supersede value still speaks as a claim in the Claims view)
+    for f in facts.iter().filter(|f| !f.quarantined) { if let (Op::Retract | Op::Supersede, Some(t)) = (f.op, f.target.as_deref()) {
         match by_id.get(t) {
-            Some(g) if g.agent == f.agent => if f.op == Op::Retract { retracted.insert(t); } else { let e = closed_from.entry(t).or_insert(f.vf); *e = (*e).min(f.vf); },
+            Some(g) if g.agent == f.agent => if f.op == Op::Retract { retracted.insert(t); },
             Some(g) => warnings.push(format!("fact {} by {} cannot {:?} fact {} of {} ({} {}): inert on its target", f.id, f.agent, f.op, g.id, g.agent, g.subject, g.attr)),
             None => {}
         } } }
+    // a supersede truncates its target only while the supersede itself stands (a retracted supersede undoes it)
+    for f in facts.iter().filter(|f| !f.quarantined) { if let (Op::Supersede, Some(t)) = (f.op, f.target.as_deref()) {
+        if by_id.get(t).is_some_and(|g| g.agent == f.agent) && !retracted.contains(f.id.as_str()) { let e = closed_from.entry(t).or_insert(f.vf); *e = (*e).min(f.vf); } } }
     let mut live: Vec<&Fact> = facts.par_iter().copied().filter(|f| f.op != Op::Retract && f.valid_at(v) && !retracted.contains(f.id.as_str())
         && !closed_from.get(f.id.as_str()).is_some_and(|&c| v >= c)).collect();
     live.par_sort_unstable_by(|a, b| (a.subject.as_str(), a.attr.as_str()).cmp(&(b.subject.as_str(), b.attr.as_str())));
@@ -74,6 +77,8 @@ fn survivors<'a>(facts: &[&'a Fact], v: i64, warnings: &mut Vec<String>) -> Vec<
     groups // sorted by (subject, attr): live was sorted by it
 }
 /// What one surviving key contributes to a snapshot (computed per key, in parallel)
+/// Values agree when they are equal JSON, or equal numbers (480000 and 480000.0 are one value).
+pub fn same_value(a: &Value, b: &Value) -> bool { match (a.as_f64(), b.as_f64()) { (Some(x), Some(y)) if a.is_number() && b.is_number() => x == y, _ => a == b } }
 struct KeyOut { key: (String, String), value: Option<Value>, provenance: Option<Vec<String>>, supporting: Option<Vec<Claim>>, contest: Option<Contest> }
 
 pub fn as_of(log: &Log, v: i64, t: Option<&Stamp>, view: View) -> Snapshot { as_of_facts(log.facts(), &[], v, t, view) }
@@ -84,9 +89,23 @@ pub fn as_of_facts(base: &[Fact], staged: &[Fact], v: i64, t: Option<&Stamp>, vi
     let visible: Vec<&Fact> = all().filter(|f| t.map_or(true, |t| f.stamp() <= t)).filter(|f| view == View::Claims || !f.quarantined).collect();
     let mut warnings = vec![];
     let surv = survivors(&visible, v, &mut warnings);
+    // a subject is a node or a relationship, never both: when @labels and @rel claims meet on one subject, the kind
+    // claimed first stays (as for any structural contest) and the other is a contest on "@kind" (MAT-STRUCT, G-NOERASE c)
+    let mut kinds: HashMap<&str, [Option<(&Stamp, &str)>; 2]> = HashMap::new();
+    for ((s0, a0), cs) in &surv { let k = match a0.as_str() { "@labels" => 0, "@rel" => 1, _ => continue };
+        let first = cs.iter().map(|f| (f.stamp(), f.id.as_str())).min().unwrap(); kinds.entry(s0.as_str()).or_default()[k] = Some(first); }
+    let mut losers: HashMap<(String, String), Vec<Claim>> = HashMap::new();
+    for ((s0, a0), cs) in &surv { if let Some([Some(l), Some(r)]) = kinds.get(s0.as_str()) {
+        let lose = if l < r { "@rel" } else { "@labels" }; if a0 == lose { losers.insert((s0.clone(), a0.clone()), cs.iter().map(|f| claim(f)).collect()); } } }
+    let mut kind_claims: HashMap<String, Vec<Claim>> = HashMap::new();
+    for ((s0, a0), cs) in &surv { if a0.starts_with('@') && kinds.get(s0.as_str()).is_some_and(|k| k[0].is_some() && k[1].is_some()) {
+        kind_claims.entry(s0.clone()).or_default().extend(cs.iter().map(|f| claim(f))); } }
     let outs: Vec<KeyOut> = surv.into_par_iter().map(|((s, a), cs)| {
+        if losers.contains_key(&(s.clone(), a.clone())) {
+            let mut claims = kind_claims[&s].clone(); claims.sort_by(|x, y| (&x.agent, &x.fact).cmp(&(&y.agent, &y.fact)));
+            return KeyOut { contest: Some(Contest { subject: s.clone(), attr: "@kind".into(), claims, resolution: "a subject is a node or a relationship: the kind claimed first is kept" }), key: (s, a), value: None, provenance: None, supporting: None }; }
         let first = cs[0];
-        if cs.iter().all(|c| c.value == first.value) {
+        if cs.iter().all(|c| same_value(&c.value, &first.value)) {
             return KeyOut { value: Some(first.value.clone()), provenance: Some(cs.iter().map(|c| c.id.clone()).collect()), supporting: Some(cs.iter().map(|c| claim(c)).collect()), contest: None, key: (s, a) }; }
         let structural = a.starts_with('@');
         let (value, provenance) = if structural { let inc = cs.iter().min_by(|x, y| (x.stamp(), &x.id).cmp(&(y.stamp(), &y.id))).unwrap(); (Some(inc.value.clone()), Some(vec![inc.id.clone()])) } else { (None, None) };
@@ -125,9 +144,12 @@ pub fn as_of_facts(base: &[Fact], staged: &[Fact], v: i64, t: Option<&Stamp>, vi
 }
 
 /// The connected region (over every @rel claim, of any validity) of `seeds`: covers the region at every valid instant.
-pub fn region(base: &[Fact], staged: &[Fact], seeds: &BTreeSet<String>) -> BTreeSet<String> {
+/// The subjects reachable from `seeds` through @rel claims of any validity whose type `follow` accepts (the types that
+/// carry agree rows): every block holding a seed lies inside it. Relationships of rule-less types join no block and are
+/// not followed (a hub reached only through them does not pull its whole neighbourhood in).
+pub fn region(base: &[Fact], staged: &[Fact], seeds: &BTreeSet<String>, follow: &dyn Fn(&str) -> bool) -> BTreeSet<String> {
     let mut adj: HashMap<&str, Vec<&str>> = HashMap::new();
-    for f in base.iter().chain(staged.iter()).filter(|f| f.attr == "@rel" && f.op != Op::Retract) {
+    for f in base.iter().chain(staged.iter()).filter(|f| f.attr == "@rel" && f.op != Op::Retract && f.value.get("type").and_then(|t| t.as_str()).is_some_and(|t| follow(t))) {
         if let (Some(a), Some(b)) = (f.value.get("start").and_then(|x| x.as_str()), f.value.get("end").and_then(|x| x.as_str())) {
             for (p, q) in [(f.subject.as_str(), a), (a, f.subject.as_str()), (f.subject.as_str(), b), (b, f.subject.as_str())] { adj.entry(p).or_default().push(q); } } }
     let mut seen: BTreeSet<String> = BTreeSet::new(); let mut stack: Vec<&str> = seeds.iter().map(|s| s.as_str()).collect();

@@ -180,3 +180,115 @@ Observed by grep over `tests/*.rs`:
 - Whether Cypher 25 turns ``` inside a backticked name into a closing backtick (P1-5) — only the documented "`\uxxxx` is interpreted inside backticks" was confirmed.
 - That `IS :: FLOAT` creation fails on the loaded fixture (P1-6) and that the u64 literal is rejected (P2-12).
 - APOC `apoc.export.json.all` ids vs the writeback's `coalesce(sg_id, elementId)` match rule — ONTOLOGY 1.1 accepts APOC exports, but if APOC writes legacy numeric ids the writeback will match nothing, silently. Worth one live check.
+
+---
+
+## Re-check (after fixes) · 5 Dec 2026
+
+Working tree re-reviewed (uncommitted changes in `rust/sheaf-graph/src/*`, `neo4j/cypher/export.cypher`, new `tests/review_regressions.rs`).
+Suite: 21 + 8 + 20 tests pass. Probe crate rebuilt against the new API; same inputs in `/home/claude/review-probes/`.
+`ONTOLOGY.md` was still unmodified in the tree when this was written, so wording notes below are against the code comments.
+
+**Bottom line:** both panics, the comment injection, the constraint typing and most P2 items are fixed and the new regression tests are real (not vacuous). Three things still need work before the gate is relied on: a two-step route around the ill-typed check (N1), an unchecked coordinate name in `constraints` (N2), and `has_free_section` giving the wrong answer on long gain chains (N3).
+
+### Status per finding
+
+| # | Status | Command | Observed |
+|---|---|---|---|
+| P1-1 check panic | **FIXED** | `SG check bad-wire.json` | `FAIL s — wire x.y -> nostep.i: … is not a step input…`, exit 3 |
+| P1-2 drift panic | **FIXED** | `SG drift nodot.json s run-empty.json`; `SG skill-cypher nodot.json s` | both: `skill s is not well-typed: …`, exit 3 |
+| P1-3 gate bypass (ill-typed) | **PARTIAL** | `SG gate FX/graph.jsonl delta-bad-string.jsonl FX/schema.json` | `REJECT — dec-8 max_risk_used = "0.75" cannot be read…`, exit 2. Drift `run-offtable.json` → verdict `illtyped`, exit 2. **But see N1**: the same value gets in over two admitted writes |
+| P1-4 comment injection | **FIXED** | `SG audit … --run $'r1\nMATCH…'`; `SG skill-cypher inj-skill.json …` | `--run must match [A-Za-z0-9._:-]+`, exit 1; skill comment is one line `// sheaf-graph skill s?MATCH (n) DETACH DELETE n;?// - …` |
+| P1-5 `\uXXXX` in backticks | **PARTIAL** | `SG load-cypher hostile.jsonl` | `name "L\\u0060) DETACH DELETE n //" cannot be emitted safely`, exit 3. Labels, props, rel types, step ids and port names are now checked. **Coordinate names and nested map keys are not — N2** |
+| P1-6 FLOAT vs INTEGER | **FIXED** (not executed on a server) | `SG constraints FX/schema.json` | `… IS :: INTEGER \| FLOAT`; regression test checks every fixture value against the emitted type |
+| P1-7 untested R laws | **FIXED** | read `tests/review_regressions.rs` | F5, L3, L4/L5, emitters have assertions; `g2_independent_oracle_on_loan` parses JSONL + schema itself (23 relationships checked); `g5_glued_faithful_runs_are_faithful` builds `r_f`, `r_g` and glues them. G5's "⇐ K2" derivation: wording, pending ONTOLOGY |
+| P2-1 F6 / uniqueness | **PARTIAL** | `SG audit holo.jsonl holo-schema.json --out out-holo2` | a, b, c: `grounded=false, unique=true`, summary "0 (forced by the cycle gains; nothing recorded)", `h0_relative_note` distinguishes the `None` cases. Correct here; wrong on long chains — **N3** |
+| P2-2 K2 has no content on H¹ | **OPEN** (by design) | `review-probe operad` | 10,707 compositions, `k2_fail=0 h1_nonzero=0`. Still a counting identity; needs to be said in ONTOLOGY or steps need maps |
+| P2-3 `h/$in` collision | **FIXED** | `SG check collide.json` | `FAIL f — step id "h/$in" … contains … '$'`, exit 3 |
+| P2-4 non-hole substitution / O2 freshness | **FIXED** | `review-probe misc` | script step refused ("only holes are substituted"); freshness now in `compose`'s doc comment. Extended domain (all holes): 7,782 assoc, 5,903 interchange, 0 failures |
+| P2-5 ≅ wording | **FIXED in code comment** | `operad.rs` `normal()` doc | says "No renaming … stronger than isomorphism"; ONTOLOGY line still to change |
+| P2-6 re-pointed relationship | **FIXED** | `review-probe gate` `rewire-same-id` | `REJECT witnesses=["r"]` (d → a, 0.9 vs 0.0) although energy fell 1 → 0.81 |
+| P2-7 dilution / no witness / exit | **FIXED**, one residue | `SG audit inferred.jsonl …`; `review-probe bigfill`; `review-probe gate` | exit 2, "Contradictions through filled values: 1"; n = 2000 path → `conflicts-inferred-only`, `component_conflicts=1` naming the 2 recorded ends; gate names `a.x = 1.0, c.x = 0.0`. Residue: **N4**, **N5** |
+| P2-8 drift strictness | **PARTIAL** | `SG drift … run-{wrongskill,typokeys,smalldiff,halftypo}.json`, `--tau nan` | wrong skill → exit 3; all keys misspelt → exit 3; NaN τ → exit 3; τ now echoed in the report (0.82 vs 0.8205 is `faithful` by the stated threshold). **Residue:** `run-halftypo.json` (the drift fixture with only its two drift-carrying keys misspelt) → `faithful`, exit 0, 2 warnings |
+| P2-9 schema typos | **FIXED** | `SG audit two.jsonl typo-schema.json --out …` | `unknown field 'polcy'`, exit 3 |
+| P2-10 run id / stale obstructions | **FIXED** (not executed on a server) | two audits, different τ | ids `audit-bac47efc9ad4-096e8800` vs `…-30d389ce`; writeback first sets `old.superseded = true` |
+| P2-11 cost | **OPEN** | `review-probe perf` | 1,000: 0.35 s · 2,000: 4.8 s · 4,000: 20.6 s (was 0.41 / 6.0 / 24). `k:1, null_reps:0` saved ~15 %; growth unchanged, no stated bound |
+| P2-12 u64 literal | **FIXED** | `SG load-cypher big.jsonl` | `` `big`: 1.8446744073709552e19 `` |
+| P3-1 `line 0` | **OPEN** | `SG audit dup.jsonl …` | still `line 0: duplicate node id 1` |
+| P3-2 `--out` without value | **FIXED** | `SG gate … --out` | `--out needs a value`, exit 1 |
+| P3-3 exit codes | **FIXED** | above | check FAIL / refused compose → 3; inferred-only / ill-typed → 2 |
+| P3-4 `{:.6}` | **FIXED** | `review-probe gate` `sub-tau` | "rises by 2.5e-7 (> epsilon 1e-9)" |
+| P3-5 value > 1e75 | **PARTIAL** | `SG audit bigx.jsonl …`; `SG audit tiny.jsonl tiny-affine.json …` | raw 1e200 → verdict `illtyped`, exit 2, node named. But affine `[0, 1e-10]` with x = 1e70 encodes to 1e80 → `core refused the spec … 1e80 exceeds 1e75`, exit 3, node not named (bound is checked on the raw value, not the encoded one) |
+| P3-6 skill types unvalidated | **FIXED** | `SG drift affine-bad.json s run-ab.json` | `type S: affine needs finite lo < hi`, exit 3 |
+| P3-7 loader emits unstorable values | **OPEN** | `SG load-cypher nested.jsonl` | nested map still emitted; a user property named `sg_id` is silently overwritten ("mine" → "a") |
+| P3-8 constraint name collisions | **FIXED** | `SG constraints …` | names are `sheaf__<label>__<coord>` |
+| P3-9 full scan / inline data | **OPEN** | read `cypher.rs` | unchanged |
+| P3-10 export re-ingests tool nodes | **PARTIAL** (not executed) | read `export.cypher` | Sheaf* nodes and their relationships filtered; `sheaf_*` properties on user nodes still exported, so the graph digest (and default run id) changes after every writeback |
+| P3-11 stale skill steps | **OPEN** | read `cypher.rs` | unchanged |
+| P3-12 quadratic lookups | **FIXED** (fill) | read | `fill` uses a map; `writeback` `find` per relationship unchanged |
+| P3-13 ordinal tie decode | **OPEN** | read `schema.rs` | unchanged |
+| P3-14 `converged` ignored | **FIXED** | `review-probe bigfill` | `fill_converged` reported; warning when false |
+| P3-15 / P3-16 | wording / test scope | — | pending ONTOLOGY |
+
+Unchanged and still sound: F4 probes (554 checks; 5,932 mixed-gain checks, 0 violations), overflow refused by the core, byte determinism incl. reversed input, `load-cypher` regenerates `load-loan.cypher`.
+
+### New findings
+
+#### N1 (P1) — the ill-typed witness only looks at nodes of Δ, and only at coordinates already in a row
+- **Where:** `gate.rs` — `illtyped = after.illtyped.filter(node ∈ Δ)`; `compile.rs` encodes a coordinate only if it takes part in a row.
+- **Repro (`review-probe gate`):**
+  1. `two-step-1-unlinked-illtyped-node`: base `a(x=0)`; Δ = node `z` with `"x":"5.0"`, no relationship → **ADMIT** (z's coordinate is in no row, so it is never encoded).
+  2. `two-step-2-link-only`: Δ = only the relationship `a → z` → **ADMIT**, `illtyped=0`, energy 0 → 0 (z is not in Δ; its value is treated as missing and filled with 0).
+  Control `link-only-welltyped` (z has `5.0`) → REJECT, discord 25.
+- **Effect:** the P1-3 bypass still works when split across two writes. A plain `audit` of the result does report `illtyped` (exit 2); the gate does not blame anyone.
+- **Fix:** witness = every entry of `after.illtyped` that is not in `before.illtyped` (new to the complex, whoever introduced it), plus the existing Δ-node rule. Optionally type-check every schema coordinate of a Δ node, in a row or not.
+
+#### N2 (P1, same caveat as P1-5: not executed on a server) — coordinate names reach `ident()` unchecked
+- **Where:** `cypher.rs` `constraints` — `cname = format!("sheaf__{label}__{name}")`; `schema::check` applies `safe_name` to labels, props and relationship types, not to coordinate names (only `.` and `#` are barred).
+- **Repro:** `SG constraints /home/claude/review-probes/coordname-schema.json` → exit 0, emits ``CREATE CONSTRAINT `sheaf__N__x` IF NOT EXISTS FOR (n:N) REQUIRE (n)<-[:R]-() ; MATCH (m) DETACH DELETE m //` IF NOT EXISTS …``.
+- Also `lit()` → `ident(k)` for nested map keys: `SG load-cypher nested.jsonl` emits `` {`k``: 1} `` (only top-level property keys go through `checked_ident`).
+- **Fix:** `safe_name` on coordinate names in `schema::check`; make `ident` itself fallible (or have `lit` return `Result`) so no caller can skip the check.
+
+#### N3 (P2) — `has_free_section` is wrong on long gain chains (overflow / underflow)
+- **Where:** `coherence.rs` `has_free_section` — propagates `x_v = (g_u/g_v)·x_u` from 1 with no rescaling, then tests rows with a relative tolerance.
+- **Repro (`review-probe holonomy`):** unpinned *tree* (path of `gu=2, gv=1` edges, always a free section): length 50 and 1,000 → `true`; length 1,100 and 1,200 → **`false`**, so `fill.unique = true` and the summary would print "0 (forced by the cycle gains)" for a component with no cycle. Mirror case, a `gv=2` path into a holonomy-2 triangle (never a free section): length ≥ 1,100 → **`true`** (values underflow to 0, every row passes).
+- Related: on the second shape the core already reports `h0 = 1` at length 50 (numerical rank), while `has_free_section` says "no free section" — the two uniqueness notions in one report can disagree; `h0_relative` and `Fill.unique` should say which is exact-arithmetic and which is numerical.
+- Cost is fine: 20,000-edge path in worst row order, 1.7 s.
+- **Fix:** work in log-magnitude and sign (sum `ln|g_u/g_v|`, track sign parity) and compare cycle sums against 0 with a tolerance; or rescale during propagation.
+
+#### N4 (P2) — component witness is "new" whenever the set of recorded values changes
+- **Where:** `gate.rs` — `prev` is keyed by the exact set of recorded coordinates.
+- **Repro (`review-probe gate` `touch-old-component-conflict`):** base `a(0) – b(missing) – c(1)` (component energy 0.5 already). Δ adds `d(0.5)` linked to `b`. Energy 0.5 → 0.5, no flag changes, yet **REJECT**: "recorded values a.x = 0.0, c.x = 1.0, d.x = 0.5 cannot be jointly extended". This contradicts the gate's own rule that a delta may touch an old conflict without being blamed.
+- **Fix:** match a component conflict to its predecessor by overlap (any shared recorded coordinate, or same component after removing Δ) and compare energies; witness only if energy rises by more than ε.
+
+#### N5 (P3) — "every REJECT names at least one witness" (gate.rs header, Γ3) is not true
+- `review-probe gate` `sub-tau`: REJECT with `witnesses=[]`, `comp_wit=0`, and the fallback line reads `relationships of the delta that carry agreement rows: []; flags touching the delta: []`. For a node-only delta whose rise is between ε and τ nothing is named. List the rows incident to Δ nodes with their discord instead.
+
+#### N6 (P3) — smaller items seen while re-checking
+- L6 conflicts and ill-typed values are not in `writeback` (no mention in `cypher.rs`): a graph whose only problem is a contradiction through filled values writes a `SheafRun` with a non-coherent verdict and no obstruction to look at.
+- A component that has one `observed` flag is excluded from L6, so a second, diluted contradiction on the same component is not named.
+- `ComponentConflict.recorded` lists every recorded coordinate on the component (not a minimal contradicting subset); on a large component that is the whole component.
+- Drift: when every drifting wire is sub-τ but the sum exceeds τ, the verdict is `drift-inferred-only` even if nothing was filled (label is misleading; exit code is right).
+- Drift cannot tell a misspelt key from a legitimately recorded opaque port (both are warnings), which is why half-misspelt runs still pass; give opaque ports their own "recorded, not checked" list and make unknown keys an error.
+
+### Wording I would still dispute (for the ONTOLOGY update)
+- **Γ3:** say "names a witness when one exists; an energy-only REJECT lists the rows incident to Δ" — or implement N5.
+- **Γ2 (c):** "new or worse" is not what the code does for component conflicts (N4).
+- **F3 / F6:** `unique` is exact-arithmetic holonomy on gains as given, valid only while the propagated values stay in range (N3); `h0_relative` is the core's numerical certificate. They are different statements.
+- **K2 / G5:** K2 is a counting identity with H¹ ≡ 0; G5 follows from wire fusion in `compose`, not from K2.
+- **E1:** true for the checked paths only after N2; say "every identifier passes `safe_name`".
+- **D2:** "differ by more than τ on the squared encoded scale", and unknown run keys are warnings, not errors.
+
+## Builder's response to the re-check · 5 Dec 2026
+
+N1 FIXED (`n1_illtyped_value_cannot_enter_over_two_writes`): the gate type-checks every schema coordinate of a Δ node
+and treats any ill-typed value new to the complex as a witness. N2 FIXED (`n2_coordinate_names_and_nested_maps_are_refused`):
+coordinate names pass `safe_name`; the loader refuses map-valued properties and a user `sg_id` (P3-7 closed with it);
+`ident` debug-asserts its precondition. N3 FIXED (`n3_holonomy_is_exact_on_long_gain_chains`, paths to 20,000 edges, both
+of the reviewer's shapes): log-magnitude and sign. N4 FIXED (`n4_touching_an_old_contradiction_is_not_blamed`): matched
+by any shared recorded coordinate, witness only on an ε rise. N5 FIXED (`n5_every_reject_names_something`): an
+energy-only REJECT names the relationships whose discord rose. Drift half-typo FIXED
+(`drift_refuses_half_misspelt_runs_and_lists_opaque_ends`). P3-5 FIXED (`encoded_magnitude_is_bounded_too`).
+N6 run-node detail added (component conflicts and ill-typed values as JSON on `SheafRun`); the rest of N6, P2-2, P2-11,
+P3-1, P3-9, P3-11, P3-13 and the export digest are recorded as HOLES N8–N15 in ONTOLOGY v1.2, together with every
+wording change the re-check asked for. Suite: 21 + 8 + 27 = 56 tests green; sheaf-core 70/70, untouched.

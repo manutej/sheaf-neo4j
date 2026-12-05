@@ -1,7 +1,9 @@
-# Sheaf Graph — law ontology v1.1 (operadic decomposition, depth ≤ 3) · 5 Dec 2026
+# Sheaf Graph — law ontology v1.2 (operadic decomposition, depth ≤ 3) · 5 Dec 2026
 
 v1.1 = v1 after the independent review (`REVIEW.md`): every law now names a test that exists, states only what that
 test establishes, and the review's findings are fixed (regressions in `tests/review_regressions.rs`) or recorded as HOLES.
+v1.2 = after the reviewer's re-check: N1–N5 fixed (two-write ill-typed bypass, coordinate names, log-space holonomy,
+component-witness matching, Γ3), with seven more regression tests — 56 tests in all.
 
 A coherence and composition layer for Neo4j context graphs, over the **unmodified** sheaf-core (linked as a library,
 `sheaf_cli::v1`). It fills the gaps the Neo4j research lanes found (`RESEARCH/`): Neo4j's skill and decision-trace
@@ -50,8 +52,8 @@ Wording carried everywhere (sheaf-core ADR-008): *certified residual, numerical 
 - T1 every agree-pair names a coordinate of the declared `from`/`to` label. (R `schema_rejects_unknown_coord`)
 - T2 gains finite non-zero; affine lo < hi; ordinal tables non-empty and finite. (R `schema_rejects_bad_gain`)
 - T3 a relationship type with no rule contributes no rows (topology only). (P)
-- T4 safe names: labels, property names and relationship types are non-empty with no backslash or control character,
-  so they can be emitted as backtick-quoted identifiers that Cypher does not escape-interpret. (R `p1_5_names_with_backslashes_or_controls_are_refused`)
+- T4 safe names: labels, property names, relationship types and coordinate names are non-empty with no backslash or control character,
+  so they can be emitted as backtick-quoted identifiers that Cypher does not escape-interpret. (R `p1_5_names_with_backslashes_or_controls_are_refused`, `n2_coordinate_names_and_nested_maps_are_refused`)
 - T5 no silent defaults: misspelt fields are errors, never defaults. (R `p2_9_unknown_fields_are_refused`)
 
 **1.3 compile**
@@ -66,8 +68,8 @@ Wording carried everywhere (sheaf-core ADR-008): *certified residual, numerical 
 - C4 labels injective and parsed back. (R `compile_rows_match_hand_count`)
 - C5 multi-label union; a coordinate declared differently on two labels is an error. (R `multilabel_union_and_conflict`)
 - E1–E3 encode: affine monotone onto [0,1] at its bounds; ordinal = lookup; absent/null = missing; anything present but
-  unreadable (wrong JSON type, off-table ordinal, |x| > 1e75) = **ill-typed**, recorded and reported, never treated as
-  missing. (R `encode_laws`, `p1_3_gate_rejects_unreadable_values_in_the_delta`)
+  unreadable (wrong JSON type, off-table ordinal, |raw| or |encoded| > 1e75) = **ill-typed**, recorded and reported,
+  never treated as missing. (R `encode_laws`, `p1_3_gate_rejects_unreadable_values_in_the_delta`, `encoded_magnitude_is_bounded_too`)
 
 **1.4 fill**
 - F1 boundary = observed coordinates; interior = missing (ill-typed coordinates are interior *and* reported). (R `fill_keeps_boundary_and_grounds_from_neighbours`)
@@ -75,8 +77,11 @@ Wording carried everywhere (sheaf-core ADR-008): *certified residual, numerical 
 - F3 uniqueness per filled value: `unique` ⇔ the value is the only minimiser. For scalar stalks with non-zero gains a
   component with ≥ 1 recorded value has trivial relative H⁰ (a section vanishing at one node vanishes along every
   edge); an unpinned component has H⁰ = 1 iff every cycle's gain product is 1 (trivial holonomy), else 0 — then the
-  value 0 is forced, and unique. The core's dim H⁰(X,B;F) equals the number of unpinned components with trivial
-  holonomy. (R `p2_1_uniqueness_follows_holonomy_not_grounding`, `ungrounded_fill_is_marked_and_h0_relative_counts_unpinned_components`; C `relative.rs`)
+  value 0 is forced, and unique. `unique` is computed from the gains as given, in log-magnitude and sign (exact up to a
+  1e-9 tolerance on summed logs, no overflow on long chains); the core's dim H⁰(X,B;F) is a **numerical** rank and can
+  differ on badly scaled gains — the report carries both and says which is which. On well-scaled inputs they agree:
+  h0_relative = number of unpinned components with trivial holonomy. (R `p2_1_uniqueness_follows_holonomy_not_grounding`,
+  `ungrounded_fill_is_marked_and_h0_relative_counts_unpinned_components`, `n3_holonomy_is_exact_on_long_gain_chains` (paths to 20,000 edges); C `relative.rs`)
 - F4 maximum principle with equal gains per row: each grounded filled value lies in [min, max] of its component's
   recorded values. (S `fill_maximum_principle_sampled`, 256 graphs; the review added 5,932 checks with gains {1,3,−2} on
   cyclic multigraphs, 0 violations; B/H TARGET)
@@ -99,11 +104,14 @@ asks the core for k = 1 and no null replicates: it reads H⁰/H¹, energy, disco
 
 **1.7 gate**
 - Γ1 empty Δ ⇒ ADMIT. (R `gate_laws_on_loan_deltas`)
-- Γ2 ADMIT ⇔ no witness ∧ energy(base∪Δ) − energy(base) ≤ ε. Witnesses: an ill-typed value on a node of Δ; an
-  `observed` flag touching Δ that is new or worse (a relationship whose endpoints or type changed under the same id is
-  new); a component conflict touching Δ that is new or worse. (R `gate_laws_on_loan_deltas`, `p1_3_…`, `p2_6_a_repointed_relationship_is_judged_as_new`, `p2_7_…`)
-- Γ3 every REJECT names something: a witness, or — when only the energy rule fires — the delta's rule-carrying
-  relationships and the flags touching Δ. (R `p2_7_…`, `gate_laws_on_loan_deltas`)
+- Γ2 ADMIT ⇔ no witness ∧ energy(base∪Δ) − energy(base) ≤ ε. Witnesses: an unreadable value on any schema coordinate
+  of a Δ node (in a row or not), or any unreadable value new to the complex after Δ (so it cannot enter over two
+  writes); an `observed` flag touching Δ that is new or worse (a relationship whose endpoints or type changed under the
+  same id is new); a component conflict touching Δ whose energy exceeds every predecessor sharing a recorded
+  coordinate by more than ε, or that has no predecessor. (R `gate_laws_on_loan_deltas`, `p1_3_…`, `n1_illtyped_value_cannot_enter_over_two_writes`,
+  `p2_6_a_repointed_relationship_is_judged_as_new`, `p2_7_…`, `n4_touching_an_old_contradiction_is_not_blamed`)
+- Γ3 every REJECT names something: its witnesses, or — when only the energy rule fires — the relationships whose discord
+  rose, largest first (energy is their sum, so a rise always has one). (R `n5_every_reject_names_something`)
 - Γ4 pure. (by construction)
 
 **1.8 operad** (typed wiring diagrams; skills are operations, `hole` steps are the input slots)
@@ -131,8 +139,9 @@ asks the core for k = 1 and no null replicates: it reads H⁰/H¹, energy, disco
   their inputs and outputs (HOLE-N8).
 
 **1.10 drift** (a run = values recorded at port ends, e.g. from `:ReasoningStep` rows)
-- D0 drift refuses a skill that fails `check`, a run recorded for another skill, a run none of whose keys names a typed
-  port end, and a τ that is not finite and ≥ 0. (R `p1_2_drift_and_skill_cypher_refuse_unchecked_skills`, `p2_8_drift_is_strict_about_its_inputs`)
+- D0 drift refuses a skill that fails `check`, a run recorded for another skill, any run key that names no port end of
+  the skill, a run with no typed value, and a τ that is not finite and ≥ 0; recorded opaque ends are listed as
+  "recorded, not checked". (R `p1_2_…`, `p2_8_drift_is_strict_about_its_inputs`, `drift_refuses_half_misspelt_runs_and_lists_opaque_ends`)
 - D1 a run that agrees on every wire has zero drift. (R `drift_matches_direct_oracle_and_g5`)
 - D2 a wire drifts ⇔ (x_to − x_from)² > τ on the encoded scale, after fill; with both ends recorded this is exactly
   the wires whose recorded values differ by more than √τ. (R `drift_matches_direct_oracle_and_g5` — fixture
@@ -141,7 +150,8 @@ asks the core for k = 1 and no null replicates: it reads H⁰/H¹, energy, disco
 - D4 an unreadable recorded value is reported (`illtyped`), and the verdict is not `faithful`. (R `p1_3_gate_rejects_unreadable_values_in_the_delta`)
 
 **1.11 emit**
-- E1 no injection: identifiers backtick-quoted with backticks doubled, and only names that pass T4; string values are
+- E1 no injection: identifiers backtick-quoted with backticks doubled, and every identifier passes T4 (the loader refuses
+  map-valued properties, whose keys would need quoting, and a user property named `sg_id`); string values are
   JSON-escaped double-quoted literals; user text never appears in a comment except reduced to printable ASCII; run ids
   given on the CLI must match `[A-Za-z0-9._:-]+`. (R `cypher_escapes_hostile_keys_and_never_deletes`, `p1_4_no_user_text_can_end_a_comment`, `p1_5_names_with_backslashes_or_controls_are_refused`)
 - E2 idempotent for identical input (MATCH/MERGE/SET); a re-run under the same id marks that run's earlier
@@ -172,7 +182,8 @@ asks the core for k = 1 and no null replicates: it reads H⁰/H¹, energy, disco
 - G3 no false positives: a graph whose agree-pairs all hold has no flag and zero energy. (S `soundness_and_no_false_positives_sampled`)
 - G4 fence: no network code. (R `fence_no_network_code`)
 - G5 composition preserves faithfulness: faithful runs of f and of g that agree on h's interface glue to a faithful
-  run of f ∘_h g. Holds because compose fuses exactly the identity wires through the interface. (R `g5_glued_faithful_runs_are_faithful`)
+  run of f ∘_h g. Follows from compose fusing exactly the identity wires through the interface — not from K2, which is
+  a statement about dimensions only. (R `g5_glued_faithful_runs_are_faithful`)
 
 ## Inherited core laws (tier C, sheaf-core @ 825a23b, read-only; 70/70 green on rustc stable 1.97)
 
@@ -195,3 +206,8 @@ d²=0 — `props.rs::d_squared_is_zero` · rank-nullity — `props.rs::rank_null
 - HOLE-N10 cost: the core's dense path is cubic per component — measured by the review (ring, release): 1,000 nodes
   0.4 s, 2,000 6 s, 4,000 24 s; `gate` runs two audits. Not yet split per component or bounded in the CLI.
 - HOLE-N11 skill persistence (`skill-cypher`) is MERGE-only: steps and wires of an earlier version of a skill remain.
+- HOLE-N12 L6 skips a component that already has an observed flag, so a second diluted contradiction there is not named
+  separately; `recorded` lists every recorded value of the component, not a minimal contradicting subset.
+- HOLE-N13 writeback stores component conflicts and ill-typed values as JSON text on the run node, not as obstruction nodes.
+- HOLE-N14 export re-reads `sheaf_*` properties written back onto user nodes, so the graph digest changes after a writeback.
+- HOLE-N15 writeback matches each row with a full scan (`coalesce(x.sg_id, elementId(x))`) and inlines its data.

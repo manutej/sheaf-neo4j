@@ -19,7 +19,13 @@ pub struct CoordNode {
 pub struct Row { pub label: String, pub rel: String, pub ty: String, pub k: usize, pub u: usize, pub v: usize, pub gu: f64, pub gv: f64 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Default)]
-pub struct CoordSheaf { pub nodes: Vec<CoordNode>, pub rows: Vec<Row>, pub warnings: Vec<String> }
+pub struct CoordSheaf { pub nodes: Vec<CoordNode>, pub rows: Vec<Row>, pub warnings: Vec<String>,
+                        /// recorded values the encoder could not read (E3): never silently treated as absent (P1-3)
+                        pub illtyped: Vec<IllTyped> }
+
+/// A recorded value that is present but unreadable under the schema's encoder (wrong JSON type, off-table ordinal, out of range).
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct IllTyped { pub node: String, pub coord: String, pub prop: String, pub raw: Value, pub why: String }
 
 pub fn coord_id(node: &str, coord: &str) -> String { format!("{node}.{coord}") }
 pub fn row_label(rel: &str, k: usize) -> String { format!("{rel}#{k}") }
@@ -37,7 +43,7 @@ pub fn stalk<'a>(s: &'a Schema, labels: &[String]) -> Result<BTreeMap<&'a str, &
 }
 
 pub fn compile(g: &Graph, s: &Schema) -> Result<CoordSheaf, Vec<String>> {
-    let mut errs = vec![]; let mut warnings = vec![];
+    let mut errs = vec![]; let mut warnings = vec![]; let mut illtyped = vec![];
     let mut stalks = BTreeMap::new();
     for n in &g.nodes { match stalk(s, &n.labels) { Ok(st) => { stalks.insert(n.id.as_str(), st); } Err(e) => errs.push(format!("node {}: {e}", n.id)) } }
     if !errs.is_empty() { return Err(errs); }
@@ -66,13 +72,13 @@ pub fn compile(g: &Graph, s: &Schema) -> Result<CoordSheaf, Vec<String>> {
         let raw = g.node(&node).and_then(|n| n.props.get(&c.prop)).cloned();
         let value = match encode(&c.encode, raw.as_ref()) {
             Enc::Value(x) => Some(x), Enc::Missing => None,
-            Enc::Bad(why) => { warnings.push(format!("node {node} coordinate {coord} (property {}): {why}; treated as missing", c.prop)); None }
+            Enc::Bad(why) => { illtyped.push(IllTyped { node: node.clone(), coord: coord.clone(), prop: c.prop.clone(), raw: raw.clone().unwrap_or(Value::Null), why }); None }
         };
         index.insert((node.clone(), coord.clone()), nodes.len());
         nodes.push(CoordNode { id: coord_id(&node, &coord), node, coord, prop: c.prop.clone(), raw, value });
     }
     let rows = raw_rows.into_iter().map(|(rel, ty, k, a, b, gu, gv)| Row { label: row_label(&rel, k), u: index[&a], v: index[&b], rel, ty, k, gu, gv }).collect();
-    Ok(CoordSheaf { nodes, rows, warnings })
+    Ok(CoordSheaf { nodes, rows, warnings, illtyped })
 }
 
 impl CoordSheaf {
@@ -81,9 +87,10 @@ impl CoordSheaf {
         let nodes: Vec<Value> = self.nodes.iter().map(|n| json!({"id": n.id, "dim": 1})).collect();
         let edges: Vec<Value> = self.rows.iter().map(|r| json!({"u": r.u, "v": r.v, "Fu": [[r.gu]], "Fv": [[r.gv]], "label": r.label})).collect();
         let xs: Vec<Value> = x.iter().map(|v| json!([v])).collect();
-        // top ≥ |E| so edges_by_discord lists every edge with discord > 0 (interface analyze→localize)
+        // top ≥ |E| so edges_by_discord lists every edge with discord > 0 (interface analyze→localize); k = 1 and no null
+        // replicates: this product reads H⁰/H¹, energy, discord and the extension, not the spectrum or the null model (P2-11)
         json!({"format": "frontier-sheaf/v1", "nodes": nodes, "edges": edges, "x": xs,
-               "options": {"k": 6, "null_reps": 4, "seed": seed, "top": self.rows.len().max(10)}})
+               "options": {"k": 1, "null_reps": 0, "seed": seed, "top": self.rows.len().max(10)}})
     }
     /// Connected components of the coordinate graph (union-find), as a component id per node.
     pub fn components(&self) -> Vec<usize> {

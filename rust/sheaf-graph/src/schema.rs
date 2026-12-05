@@ -26,13 +26,16 @@ pub enum Encode {
 impl Default for Encode { fn default() -> Self { Encode::Number } }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Coord { pub prop: String, #[serde(default)] pub encode: Encode }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Agree { pub u: String, pub v: String, #[serde(default = "one")] pub gu: f64, #[serde(default = "one")] pub gv: f64 }
 fn one() -> f64 { 1.0 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Rule { pub from: String, pub to: String, pub agree: Vec<Agree> }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -41,11 +44,13 @@ pub enum Rules { One(Rule), Many(Vec<Rule>) }
 impl Rules { pub fn list(&self) -> Vec<&Rule> { match self { Rules::One(r) => vec![r], Rules::Many(v) => v.iter().collect() } } }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Policy { #[serde(default = "tau")] pub tau: f64, #[serde(default = "eps")] pub epsilon: f64, #[serde(default = "seed")] pub seed: u64 }
 fn tau() -> f64 { 1e-6 } fn eps() -> f64 { 1e-9 } fn seed() -> u64 { 1 }
 impl Default for Policy { fn default() -> Self { Policy { tau: tau(), epsilon: eps(), seed: seed() } } }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Schema {
     pub format: String,
     #[serde(default)] pub policy: Policy,
@@ -61,8 +66,15 @@ pub fn load(text: &str) -> Result<Schema, Vec<String>> {
     let v = check(&s); if v.is_empty() { Ok(s) } else { Err(v) }
 }
 
+/// A name that can be emitted as a backtick-quoted Cypher identifier with no escape interpretation: non-empty, no
+/// backslash (Cypher interprets \uXXXX inside backticks), no control or line-separator characters (E1).
+pub fn safe_name(s: &str) -> bool { !s.is_empty() && !s.chars().any(|c| c == '\\' || c.is_control() || c == '\u{2028}' || c == '\u{2029}') }
+
 pub fn check(s: &Schema) -> Vec<String> {
     let mut v = vec![];
+    for (label, coords) in &s.labels { if !safe_name(label) { v.push(format!("label {label:?}: names may not be empty or contain a backslash or control characters")); }
+        for c in coords.values() { if !safe_name(&c.prop) { v.push(format!("{label}: property name {:?} may not be empty or contain a backslash or control characters", c.prop)); } } }
+    for ty in s.relations.keys() { if !safe_name(ty) { v.push(format!("relationship type {ty:?}: names may not be empty or contain a backslash or control characters")); } }
     if s.format != FORMAT { v.push(format!("format must be {FORMAT}, got {}", s.format)); }
     if !(s.policy.tau.is_finite() && s.policy.tau >= 0.0) { v.push("policy.tau must be finite and >= 0".into()); }
     if !(s.policy.epsilon.is_finite() && s.policy.epsilon >= 0.0) { v.push("policy.epsilon must be finite and >= 0".into()); }
@@ -108,6 +120,7 @@ pub fn encode(e: &Encode, raw: Option<&Value>) -> Enc {
     let Some(raw) = raw else { return Enc::Missing };
     if raw.is_null() { return Enc::Missing; }
     let num = || raw.as_f64().filter(|x| x.is_finite());
+    if let Some(x) = raw.as_f64() { if x.abs() > 1e75 { return Enc::Bad(format!("|{x:e}| exceeds 1e75 (the core's bound)")); } }
     match e {
         Encode::Number => num().map(Enc::Value).unwrap_or_else(|| Enc::Bad(format!("expected a number, got {raw}"))),
         Encode::Bool => match raw { Value::Bool(b) => Enc::Value(if *b { 1.0 } else { 0.0 }), _ => Enc::Bad(format!("expected a boolean, got {raw}")) },

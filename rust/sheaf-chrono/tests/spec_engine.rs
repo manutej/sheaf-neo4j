@@ -134,6 +134,8 @@ fn law_sol_hol_log_space_holonomy() {
     assert!((m - 10_000.0 * 2f64.ln()).abs() <= 1e-6 * m, "log|φ| spans 2^±10000 without overflow");
     assert!(engine::free_section(20_001, &b(&broken).rows).is_none()); assert!(engine::free_section(20_001, &b(&sign).rows).is_none(), "odd sign parity");
     assert_eq!(solve(&b(&trivial)).h0, 1); assert_eq!(solve(&b(&broken)).h0, 0); assert_eq!(solve(&b(&broken)).kind, "holonomy");
+    let two = chain(20_001, &[(0, 1.0), (20_000, 1.0)], &|_| 2.0, None); let r = solve(&b(&two));
+    assert!((r.omega - 1.0).abs() < 1e-9 && r.omega * r.omega > 1e-6, "two recorded values 2^20000 apart in φ: ω = {}", r.omega);
     let open = chain(20_001, &[(0, 1.0)], &|_| 2.0, None); let r = solve(&b(&open));
     assert!(r.x.iter().all(|v| v.is_finite()) && r.h0 == 1 && r.omega == 0.0);
 }
@@ -156,9 +158,11 @@ fn law_eng_key_binds_engine_schema_policy_content() {
     let key = |cs: &CoordSheaf, salt: &str| blocks(cs, salt).iter().map(|b| b.key.clone()).collect::<Vec<_>>();
     let k0 = key(&cs, "salt");
     // independent statement of the canonical bytes
-    let canon = |engine: &str, b: &Block, salt: &str| { let mut s = format!("{engine}\u{1}{salt}\u{1}");
-        for n in &b.nodes { s += &n.id; s.push('\u{2}'); s += &n.value.map(|v| format!("{:016x}", v.to_bits())).unwrap_or("-".into()); s.push('\u{3}'); }
-        for r in &b.rows { s += &format!("{}\u{2}{}:{}:{:016x}:{:016x}\u{3}", r.label, r.u, r.v, r.gu.to_bits(), r.gv.to_bits()); } s };
+    let canon = |engine: &str, b: &Block, salt: &str| { let f = |x: &str| format!("{}:{x}", x.len());
+        let mut s = format!("{}{}N{}:", f(engine), f(salt), b.nodes.len());
+        for n in &b.nodes { s += &f(&n.id); s += &n.value.map(|v| format!("{:016x};", v.to_bits())).unwrap_or("-;".into()); }
+        s += &format!("R{}:", b.rows.len());
+        for r in &b.rows { s += &f(&r.label); s += &format!("{}:{}:{:016x}:{:016x};", r.u, r.v, r.gu.to_bits(), r.gv.to_bits()); } s };
     let b0 = blocks(&cs, "salt").remove(0);
     assert_eq!(b0.key, sheaf_graph::sha256_hex(canon(ENGINE_VERSION, &b0, "salt").as_bytes()));
     assert_ne!(b0.key, sheaf_graph::sha256_hex(canon("sheaf-chrono-engine/2", &b0, "salt").as_bytes()), "engine version is in the key");

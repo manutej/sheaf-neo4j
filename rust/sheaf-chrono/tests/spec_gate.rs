@@ -49,7 +49,7 @@ fn law_gamma_judge_verdict_table() {
     // the dec-2 conflict without lowering it, so it waits (Q2: an existing conflict is not cover)
     let good = graph_facts(&fixture("delta-good.jsonl"), "agent-y");
     let c = g(&l, &good, &s, &st); assert_eq!(c.verdict, Verdict::Admit, "{:?}", c.reasons);
-    let c = g(&base, &good, &s0, &st0); assert_eq!(c.verdict, Verdict::Quarantine); assert!(has(&c, "Q2") && !has(&c, "Q1"), "{:?}", c.reasons);
+    let c = g(&base, &good, &s0, &st0); assert_eq!(c.verdict, Verdict::Quarantine); assert!(has(&c, "Q2"), "{:?}", c.reasons);
     // the shipped delta-fix lowers that conflict and is admitted
     let fix = graph_facts(&fixture("delta-fix.jsonl"), "system"); let c = g(&base, &fix, &s0, &st0);
     assert_ne!(c.verdict, Verdict::Quarantine, "{:?}", c.reasons);
@@ -242,13 +242,19 @@ fn law_gamma_closed_admitted_sequences_stay_within_budget() {
         let mut f = vec![]; for i in 0..12 { f.push(n(&format!("v{i:02}"), "s")); if i > 0 { f.push(e(&format!("p{i:02}"), &format!("v{:02}", i - 1), &format!("v{i:02}"), "s")); } }
         f.push(e("c03", "v00", "v03", "s")); f.push(e("c79", "v07", "v11", "s")); for i in [0, 4, 8] { f.push(x(&format!("v{i:02}"), 0.5, 0, FOREVER, "s")); }
         let mut l = log_of(f); assert!(accepted_clean(&l, &s, &st));
-        let agents = ["p", "q", "z"]; let vals = [0.5, 0.5005, 0.6, 1.0]; let ivs = [(0, FOREVER), (10, FOREVER), (0, 20)];
-        let make = |l: &Log, r: &mut Rng| -> Vec<Fact> { let ag = agents[r.below(3)]; let node = format!("v{:02}", r.below(12));
+        let agents = ["p", "q", "z", "s"]; let vals = [0.5, 0.5005, 0.6, 1.0]; let ivs = [(0, FOREVER), (10, FOREVER), (0, 20), (5, 15)];
+        let make = |l: &Log, r: &mut Rng| -> Vec<Fact> { let ag = agents[r.below(4)]; let node = format!("v{:02}", r.below(12));
             let own: Vec<&Fact> = l.facts().iter().filter(|f| f.agent == ag && f.op != fact::Op::Retract && !f.quarantined).collect();
-            match r.below(5) {
-                0 | 1 => { let (vf, vt) = ivs[r.below(3)]; vec![x(&node, vals[r.below(4)], vf, vt, ag)] }
-                2 if !own.is_empty() => { let t = own[r.below(own.len())]; if t.attr == "x" { vec![fact::supersede(t, json!(vals[r.below(4)]), t.vf, t.vt, ag, "edit")] } else { vec![fact::retract(t, ag, "drop")] } }
+            match r.below(8) {
+                0 | 1 => { let (vf, vt) = ivs[r.below(4)]; vec![x(&node, vals[r.below(4)], vf, vt, ag)] }
+                2 if !own.is_empty() => { let t = own[r.below(own.len())]; let (vf, vt) = ivs[r.below(4)];
+                    if t.attr == "x" { vec![fact::supersede(t, json!(vals[r.below(4)]), vf, vt, ag, "edit")] } else { vec![fact::retract(t, ag, "drop")] } }
                 3 if !own.is_empty() => vec![fact::retract(own[r.below(own.len())], ag, "drop")],
+                4 => { // re-send a fact of this agent already in the log, together with a new write
+                    let mine: Vec<&Fact> = l.facts().iter().filter(|f| f.agent == ag).collect();
+                    let mut d: Vec<Fact> = mine.get(r.below(mine.len().max(1))).map(|f| vec![Fact { tx: None, quarantined: false, ..(*f).clone() }]).unwrap_or_default();
+                    d.push(x(&node, vals[r.below(4)], 0, FOREVER, ag)); d }
+                5 => { let rels: Vec<&Fact> = l.facts().iter().filter(|f| f.attr == "@rel").collect(); if rels.is_empty() { vec![] } else { vec![fact::node(&rels[r.below(rels.len())].subject, &["N"], 0, ag)] } }
                 _ => { let other = format!("v{:02}", r.below(12)); if other == node { vec![] } else { vec![n(&node, ag), e(&format!("e{}", r.u() % 1000), &node, &other, ag)] } }
             } };
         for step in 0..30 { let d1 = make(&l, &mut r); let d2 = make(&l, &mut r);

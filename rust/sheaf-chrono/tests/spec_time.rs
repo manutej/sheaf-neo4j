@@ -17,7 +17,8 @@ fn law_t1_as_of_monotone() {
     let checks: usize = logs.par_iter().map(|specs| { let (l, _) = build(specs, false); let mut c = 0;
         for t in probe_ts(&l) { let tt = t.clone().unwrap_or_else(|| l.head().unwrap().clone());
             let prefix = Log::from_facts(l.facts().iter().filter(|f| f.stamp() <= &tt).cloned().collect()).unwrap();
-            assert!(l.facts().iter().filter(|f| f.stamp() <= &tt).count() <= l.facts().len());
+            // (b) the visible fact set only grows along the prefix order
+            for t2 in l.facts().iter().map(|f| f.stamp()).filter(|t2| *t2 >= &tt) { assert!(l.facts().iter().filter(|f| f.stamp() <= &tt).all(|f| f.stamp() <= t2)); }
             for &v in &PROBES_V { for view in VIEWS {
                 let a = as_of(&l, v, t.as_ref(), view);
                 assert_eq!(key(&a), key(&as_of(&prefix, v, t.as_ref(), view)), "(a) prefix");
@@ -37,7 +38,8 @@ fn law_t2_one_claim_per_key_agent() {
             let mut best: Option<&Fact> = None;
             for f in vis.iter().filter(|f| f.agent == agent && f.subject == "n1" && f.attr == "x" && f.op != fact::Op::Retract) {
                 let retracted = vis.iter().any(|g| g.op == fact::Op::Retract && g.target.as_deref() == Some(f.id.as_str()) && g.agent == f.agent);
-                let closed = vis.iter().any(|g| g.op == fact::Op::Supersede && g.target.as_deref() == Some(f.id.as_str()) && g.agent == f.agent && v >= g.vf);
+                let undone = |g: &Fact| vis.iter().any(|h| h.op == fact::Op::Retract && h.target.as_deref() == Some(g.id.as_str()) && h.agent == g.agent);
+                let closed = vis.iter().any(|g| g.op == fact::Op::Supersede && g.target.as_deref() == Some(f.id.as_str()) && g.agent == f.agent && v >= g.vf && !undone(g));
                 if retracted || closed || !f.valid_at(v) { continue; }
                 if best.is_none_or(|b| (b.stamp(), &b.id) < (f.stamp(), &f.id)) { best = Some(f); }
             }
@@ -60,36 +62,45 @@ fn law_t2_one_claim_per_key_agent() {
                        assert_eq!(c.claims.iter().map(|k| (k.agent.clone(), k.value.clone())).collect::<Vec<_>>(), r); }
             } } } } });
 }
+fn perms(k: usize) -> Vec<Vec<usize>> { if k == 0 { return vec![vec![]]; } let mut out = vec![];
+    for p in perms(k - 1) { for i in 0..=p.len() { let mut q = p.clone(); q.insert(i, k - 1); out.push(q); } } out }
+/// what a reader can observe of a log at one probe: both snapshots, both audit bodies, and the recall of the key
+fn observe(l: &Log, s: &sheaf_graph::schema::Schema, st: &str, v: i64, t: Option<&Stamp>) -> String {
+    let c = Cache::new(); let mut o = String::new();
+    for view in VIEWS { let sn = as_of(l, v, t, view); o += &key(&sn); o += &audit(&sn, s, st, &c).unwrap().body(); }
+    o += &serde_json::to_string(&sheaf_chrono::recall::recall(l, s, st, "n1", "x", v, t, &Default::default(), &c).unwrap()).unwrap(); o
+}
 #[test]
 fn law_t3_replay_determinism() {
     let (s, st) = one(&[("T", 1.0, 1.0)]);
     let logs: Vec<Vec<Spec>> = d_log().into_iter().filter(|l| l.len() == 3).collect(); assert_eq!(logs.len(), 16 * 34 * 52);
-    let perms = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]];
-    let n: usize = logs.par_iter().map(|specs| { let (l, _) = build(specs, true); let c = Cache::new();
+    let n: usize = logs.par_iter().map(|specs| { let (l, _) = build(specs, true);
         let facts = l.facts().to_vec(); let tail = &facts[4..]; let mut k = 0;
-        let a0 = audit(&as_of(&l, 5, l.head(), View::Claims), &s, &st, &c).unwrap().body();
-        for p in perms { if p.iter().any(|&i| i >= tail.len()) { continue; }
-            let mut fs: Vec<Fact> = facts[..4].to_vec(); for &i in &p { fs.push(tail[i].clone()); } fs.push(tail[0].clone()); // a duplicate too
+        let want: Vec<String> = [-1i64, 5, 15].iter().map(|&v| observe(&l, &s, &st, v, None)).collect();
+        for p in perms(tail.len()) { // every arrival order of the committed facts, with every fact also delivered twice
+            let mut fs: Vec<Fact> = facts[..4].to_vec(); for &i in &p { fs.push(tail[i].clone()); } fs.extend(tail.iter().cloned());
             let r = Log::from_facts(fs).unwrap(); assert_eq!(r, l);
-            assert_eq!(audit(&as_of(&r, 5, r.head(), View::Claims), &s, &st, &Cache::new()).unwrap().body(), a0); k += 1; }
+            for (j, &v) in [-1i64, 5, 15].iter().enumerate() { assert_eq!(observe(&r, &s, &st, v, None), want[j]); } k += 1; }
         k }).sum();
     eprintln!("T3: {n} replays");
 }
 #[test]
 fn law_t4_audit_ignores_later_facts() {
     let (s, st) = one(&[("T", 1.0, 1.0)]);
-    let logs: Vec<Vec<Spec>> = d_log().into_iter().filter(|l| l.len() == 3).collect();
+    let logs: Vec<Vec<Spec>> = d_log().into_iter().filter(|l| l.len() == 3).collect(); assert_eq!(logs.len(), 16 * 34 * 52);
     logs.par_iter().for_each(|specs| { let (l, _) = build(specs, true);
         for k in 0..l.facts().len() - 3 { let t = l.facts()[3 + k].stamp().clone(); // after preamble + k facts (duplicates are skipped)
             let short = Log::from_facts(l.facts().iter().filter(|f| f.stamp() <= &t).cloned().collect()).unwrap();
             for &v in &PROBES_V { for view in VIEWS {
                 let (a, b) = (as_of(&l, v, Some(&t), view), as_of(&short, v, Some(&t), view));
                 assert_eq!(key(&a), key(&b));
-                assert_eq!(audit(&a, &s, &st, &Cache::new()).unwrap().body(), audit(&b, &s, &st, &Cache::new()).unwrap().body()); } } } });
+                assert_eq!(audit(&a, &s, &st, &Cache::new()).unwrap().body(), audit(&b, &s, &st, &Cache::new()).unwrap().body()); }
+                let rc = |lg: &Log| serde_json::to_string(&sheaf_chrono::recall::recall(lg, &s, &st, "n1", "x", v, Some(&t), &Default::default(), &Cache::new()).unwrap()).unwrap();
+                assert_eq!(rc(&l), rc(&short)); } } });
 }
 #[test]
 fn law_as_grid_piecewise_constant() {
-    let logs = d_log();
+    let logs = d_log(); assert_eq!(logs.len(), 28_849);
     let cells: usize = logs.par_iter().map(|specs| { let (l, _) = build(specs, false); let mut c = 0;
         let mut cuts = vec![-1000i64]; cuts.extend(sheaf_chrono::view::breakpoints(l.facts().iter()));
         for (i, &a) in cuts.iter().enumerate() { let b = cuts.get(i + 1).cloned().unwrap_or(FOREVER);
@@ -107,12 +118,14 @@ fn law_t6_lifetime_equals_pointwise_audit() {
     let logs = d_log(); assert_eq!(logs.len(), 28_849);
     let n: usize = logs.par_iter().map(|specs| { let (l, _) = build(specs, true); let c = Cache::new();
         let life = lifetime(&l, &s, &st, "n1", &c).unwrap();
+        assert!(life.windows(2).all(|w| (&w[0].t_from, w[0].v_from) < (&w[1].t_from, w[1].v_from)), "sorted by (t_from, v_from)");
+        assert!(life.windows(2).all(|w| !(w[0].t_from == w[1].t_from && w[0].v_to == w[1].v_from && w[0].status == w[1].status)), "adjacent equal cells merged");
         let mut cuts = vec![i64::MIN]; cuts.extend(sheaf_chrono::view::breakpoints(l.facts().iter()));
         let mut k = 0;
         for (i, &a) in cuts.iter().enumerate() { let b = cuts.get(i + 1).cloned().unwrap_or(FOREVER);
             let mid = if a == i64::MIN { b - 1 } else if b == FOREVER { a + 1000 } else { a + (b - a) / 2 };
             for f in l.facts() { let t = f.stamp();
-                let in_life = life.iter().any(|g| g.v_from == a && &g.t_from == t);
+                let in_life = life.iter().any(|g| g.v_from <= a && a < g.v_to && &g.t_from == t);
                 for (v, tt) in [(a, t.clone()), (mid, just_after(t))] {
                     let snap = as_of(&l, v, Some(&tt), View::Claims); let au = audit(&snap, &s, &st, &c).unwrap();
                     let hit = au.contested.iter().any(|x| x.subject == "n1") || au.blocks_of_subject.get("n1").is_some_and(|ks| ks.iter().any(|kk| au.blocks[kk].0.powi(2) > s.policy.tau));

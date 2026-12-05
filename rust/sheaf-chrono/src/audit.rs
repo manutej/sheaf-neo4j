@@ -51,7 +51,10 @@ impl AuditV2 { pub fn body(&self) -> String { serde_json::to_string(self).unwrap
 
 pub fn salt(schema_text: &str, s: &Schema) -> String { format!("{}|tau={:016x}", sheaf_graph::sha256_hex(schema_text.as_bytes()), s.policy.tau.to_bits()) }
 
-pub fn audit(snap: &Snapshot, s: &Schema, schema_text: &str, cache: &Cache) -> Result<AuditV2, Vec<String>> {
+pub fn audit(snap: &Snapshot, s: &Schema, schema_text: &str, cache: &Cache) -> Result<AuditV2, Vec<String>> { audit_full(snap, s, schema_text, cache).map(|x| x.0) }
+
+/// The audit together with its blocks and their results (the gate judges blocks, not reports).
+pub fn audit_full(snap: &Snapshot, s: &Schema, schema_text: &str, cache: &Cache) -> Result<(AuditV2, Vec<engine::Block>, Vec<BlockResult>), Vec<String>> {
     let cs = compile(&snap.graph, s)?;
     let blocks = engine::blocks(&cs, &salt(schema_text, s));
     let (res, work) = engine::run(&blocks, cache);
@@ -105,9 +108,10 @@ pub fn audit(snap: &Snapshot, s: &Schema, schema_text: &str, cache: &Cache) -> R
     let challenged: Vec<(String, String, usize)> = snap.challengers.iter().map(|((s, a), c)| (s.clone(), a.clone(), c.len())).collect();
     let verdict = if !conflicts.is_empty() { "conflicts" } else if !over_budget.is_empty() { "over-budget" } else if !cs.illtyped.is_empty() { "illtyped" }
                   else if !snap.contested.is_empty() || !challenged.is_empty() { "contested" } else { "coherent" };
-    Ok(AuditV2 { format: FORMAT, engine: engine::ENGINE_VERSION, v: snap.v, t: snap.t.clone(), view: snap.view, schema_sha256: sheaf_graph::sha256_hex(schema_text.as_bytes()), verdict, tau,
+    let a = AuditV2 { format: FORMAT, engine: engine::ENGINE_VERSION, v: snap.v, t: snap.t.clone(), view: snap.view, schema_sha256: sheaf_graph::sha256_hex(schema_text.as_bytes()), verdict, tau,
         totals: engine::fold(&res), conflicts, over_budget, flags, fills, illtyped: cs.illtyped.clone(), contested: snap.contested.clone(), recommendations, challenged,
-        warnings, blocks: res.iter().map(|r| (r.key.clone(), (r.omega, r.obstruction, r.status))).collect(), blocks_of_subject, coord_block, work })
+        warnings, blocks: res.iter().map(|r| (r.key.clone(), (r.omega, r.obstruction, r.status))).collect(), blocks_of_subject, coord_block, work };
+    Ok((a, blocks, res))
 }
 
 /// Helper: the block results of a snapshot.
@@ -115,24 +119,28 @@ pub fn block_results(snap: &Snapshot, s: &Schema, schema_text: &str, cache: &Cac
     let cs = compile(&snap.graph, s)?; Ok(engine::run(&engine::blocks(&cs, &salt(schema_text, s)), cache).0)
 }
 
-/// A cell of the bitemporal grid: valid interval [v_from, v_to) × transaction interval [t_from, next stamp).
+/// A cell of the bitemporal grid: valid interval [v_from, v_to) × transaction interval [t_from, next stamp), with what
+/// holds there for the subject ("conflict" outranks "contested").
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize)]
-pub struct GridCell { pub v_from: i64, pub v_to: i64, pub t_from: Stamp }
+pub struct GridCell { pub t_from: Stamp, pub v_from: i64, pub v_to: i64, pub status: &'static str }
 
-/// T6: the cells (Claims view) where `subject` has a contested key or lies in a block in conflict. One audit per cell
-/// corner; began = least t_from of the set; the set is computed from the log, never remembered.
+/// T6 / LIFE-SWEEP: the cells (Claims view) where `subject` has a contested key or lies in a block in conflict, sorted
+/// by (t_from, v_from), adjacent valid cells of equal status merged. One audit per cell corner (|breakpoints| × |stamps|
+/// audits: declared in HOLE-COMPILE); the set is computed from the log, never remembered.
 pub fn lifetime(log: &Log, s: &Schema, schema_text: &str, subject: &str, cache: &Cache) -> Result<Vec<GridCell>, Vec<String>> {
     let vb = crate::view::breakpoints(log.facts().iter());
     let mut vcuts: Vec<i64> = vec![i64::MIN]; vcuts.extend(vb.iter().cloned());
     let stamps: Vec<Stamp> = log.facts().iter().map(|f| f.stamp().clone()).collect();
-    let mut out = vec![];
-    for (i, &vf) in vcuts.iter().enumerate() { let vt = vcuts.get(i + 1).cloned().unwrap_or(crate::fact::FOREVER);
-        for t in &stamps {
+    let mut out: Vec<GridCell> = vec![];
+    for t in &stamps {
+        for (i, &vf) in vcuts.iter().enumerate() { let vt = vcuts.get(i + 1).cloned().unwrap_or(crate::fact::FOREVER);
             let snap = as_of(log, vf, Some(t), View::Claims);
             let a = audit(&snap, s, schema_text, cache)?;
             let contested = a.contested.iter().any(|c| c.subject == subject);
             let conflicted = a.blocks_of_subject.get(subject).is_some_and(|ks| ks.iter().any(|k| { let (w, _, _) = a.blocks[k]; w * w > s.policy.tau }));
-            if contested || conflicted { out.push(GridCell { v_from: vf, v_to: vt, t_from: t.clone() }); }
+            let status = if conflicted { "conflict" } else if contested { "contested" } else { continue };
+            match out.last_mut() { Some(c) if c.t_from == *t && c.v_to == vf && c.status == status => c.v_to = vt,
+                                   _ => out.push(GridCell { t_from: t.clone(), v_from: vf, v_to: vt, status }) }
         } }
     Ok(out)
 }

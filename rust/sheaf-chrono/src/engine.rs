@@ -62,10 +62,14 @@ impl Cache {
 
 /// Canonical bytes of a block: everything its result depends on, nothing it does not (LOC).
 fn canonical(nodes: &[CoordNode], rows: &[Row], salt: &str) -> String {
+    // every field is length-prefixed and every section counted, so no choice of ids can make two blocks share bytes
     let mut s = String::with_capacity(64 * (nodes.len() + rows.len()));
-    s.push_str(ENGINE_VERSION); s.push('\u{1}'); s.push_str(salt); s.push('\u{1}');
-    for n in nodes { s.push_str(&n.id); s.push('\u{2}'); match n.value { Some(v) => s.push_str(&format!("{:016x}", v.to_bits())), None => s.push('-') } s.push('\u{3}'); }
-    for r in rows { s.push_str(&r.label); s.push('\u{2}'); s.push_str(&format!("{}:{}:{:016x}:{:016x}", r.u, r.v, r.gu.to_bits(), r.gv.to_bits())); s.push('\u{3}'); }
+    let field = |s: &mut String, x: &str| { s.push_str(&x.len().to_string()); s.push(':'); s.push_str(x); };
+    field(&mut s, ENGINE_VERSION); field(&mut s, salt);
+    s.push_str(&format!("N{}:", nodes.len()));
+    for n in nodes { field(&mut s, &n.id); match n.value { Some(v) => s.push_str(&format!("{:016x};", v.to_bits())), None => s.push_str("-;") } }
+    s.push_str(&format!("R{}:", rows.len()));
+    for r in rows { field(&mut s, &r.label); s.push_str(&format!("{}:{}:{:016x}:{:016x};", r.u, r.v, r.gu.to_bits(), r.gv.to_bits())); }
     s
 }
 
@@ -76,7 +80,7 @@ pub fn blocks(cs: &CoordSheaf, salt: &str) -> Vec<Block> {
     let mut groups: BTreeMap<usize, (Vec<usize>, Vec<usize>)> = BTreeMap::new();
     for (i, &c) in comp.iter().enumerate() { groups.entry(c).or_default().0.push(i); }
     for (j, r) in cs.rows.iter().enumerate() { groups.entry(comp[r.u]).or_default().1.push(j); }
-    let mut out: Vec<Block> = groups.into_values().map(|(mut ns, mut rs)| {
+    let mut out: Vec<Block> = groups.into_values().collect::<Vec<_>>().into_par_iter().map(|(mut ns, mut rs)| {
         ns.sort_by(|&a, &b| cs.nodes[a].id.cmp(&cs.nodes[b].id));
         rs.sort_by(|&a, &b| cs.rows[a].label.cmp(&cs.rows[b].label));
         let local: BTreeMap<usize, usize> = ns.iter().enumerate().map(|(k, &i)| (i, k)).collect();
@@ -182,7 +186,9 @@ pub fn solve_capped(b: &Block, cap: usize) -> BlockResult {
     }
     // over budget: the fill is not published (missing values reported as 0, status says why)
     if !converged { for i in 0..n { if !pinned[i] { x[i] = 0.0; } } }
-    let row_discord: Vec<f64> = b.rows.iter().map(|r| { let d = r.gv * x[r.v] - r.gu * x[r.u]; d * d }).collect();
+    // over budget: discord and energy of an unpublished fill are unknown, never reported (P3); ω and O read only the
+    // recorded values and stay exact
+    let row_discord: Vec<f64> = if converged { b.rows.iter().map(|r| { let d = r.gv * x[r.v] - r.gu * x[r.u]; d * d }).collect() } else { vec![0.0; b.rows.len()] };
     let energy = row_discord.iter().sum::<f64>();
     let h0 = usize::from(phi.is_some());
     let h1 = (b.rows.len() + h0).saturating_sub(n);
@@ -223,8 +229,7 @@ fn omega_of(b: &Block, x: &[f64], pinned: &[bool], phi: Option<&[(f64, bool)]>) 
             if idx.len() <= 4096 {
                 let mut best = (0.0f64, None::<(usize, usize)>);
                 for p in 0..idx.len() { for q in p + 1..idx.len() {
-                    let (wp, wq) = (f[p].abs(), f[q].abs()); if wp == 0.0 || wq == 0.0 { continue; }
-                    let d = (x[idx[p]] / f[p] - x[idx[q]] / f[q]).abs() * wp * wq / (wp + wq);
+                    let d = pair_term(x[idx[p]], ph[idx[p]], x[idx[q]], ph[idx[q]]);
                     let pair = { let (a, c) = (id(idx[p]), id(idx[q])); if a <= c { (p, q) } else { (q, p) } };
                     let better = d > best.0 || (d > 0.0 && d == best.0 && best.1.is_some_and(|bp| (id(idx[pair.0]), id(idx[pair.1])) < (id(idx[bp.0]), id(idx[bp.1]))));
                     if better { best = (d, Some(pair)); }
@@ -244,6 +249,31 @@ fn omega_of(b: &Block, x: &[f64], pinned: &[bool], phi: Option<&[(f64, bool)]>) 
             }
         }
     }
+}
+
+/// The transported half-disagreement of two recorded values, ω_pq = |x_p − ρ_pq x_q| / (1 + |ρ_pq|), computed from the
+/// free section in log-magnitude and sign: with |φ_big| ≥ |φ_small|, ρ = |φ_small|/|φ_big| = exp(l_small − l_big) ≤ 1 and
+/// ω_pq = |x_small − ±ρ·x_big| / (1 + ρ). ρ may underflow to 0 (then ω_pq = |x_small|); it never overflows (OBS-PAIR).
+pub fn pair_term(xp: f64, lp: (f64, bool), xq: f64, lq: (f64, bool)) -> f64 {
+    let ((xb, lb), (xs, ls)) = if lp.0 >= lq.0 { ((xp, lp), (xq, lq)) } else { ((xq, lq), (xp, lp)) };
+    let rho = (ls.0 - lb.0).exp(); let sg = if lb.1 != ls.1 { -1.0 } else { 1.0 };
+    (xs - sg * rho * xb).abs() / (1.0 + rho)
+}
+
+/// ω of a block split by provenance: `group[i]` names the before-block a recorded coordinate was recorded in (None: new
+/// evidence). Returns the largest pair term within each group and across groups (a pair with a new value, or joining
+/// two groups, is new disagreement). None when the block's holonomy is non-trivial or it has more than 4,096 recorded
+/// values (the caller then judges conservatively). Used by the gate (GAMMA-NOCREDIT).
+pub fn omega_split(b: &Block, x: &[f64], group: &[Option<usize>]) -> Option<(BTreeMap<usize, f64>, f64)> {
+    let ph = free_section(b.nodes.len(), &b.rows)?;
+    let idx: Vec<usize> = (0..b.nodes.len()).filter(|&i| b.nodes[i].value.is_some()).collect();
+    if idx.len() > 4096 { return None; }
+    let (mut within, mut cross): (BTreeMap<usize, f64>, f64) = (BTreeMap::new(), 0.0);
+    for &g in group.iter().flatten() { within.entry(g).or_insert(0.0); }
+    for p in 0..idx.len() { for q in p + 1..idx.len() { let (i, j) = (idx[p], idx[q]);
+        let d = pair_term(x[i], ph[i], x[j], ph[j]);
+        match (group[i], group[j]) { (Some(a), Some(c)) if a == c => { let e = within.entry(a).or_insert(0.0); *e = e.max(d); }, _ => cross = cross.max(d) } } }
+    Some((within, cross))
 }
 
 /// Run every block, in parallel across blocks (P1), through the cache (P2/C-KEY). Results come back in key order.

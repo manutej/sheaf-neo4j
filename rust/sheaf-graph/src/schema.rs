@@ -93,7 +93,7 @@ pub fn check(s: &Schema) -> Vec<String> {
         for (k, a) in r.agree.iter().enumerate() {
             if !s.labels.get(&r.from).is_some_and(|c| c.contains_key(&a.u)) { v.push(format!("{ty}[{i}].agree[{k}].u: {} is not a coordinate of {}", a.u, r.from)); }
             if !s.labels.get(&r.to).is_some_and(|c| c.contains_key(&a.v)) { v.push(format!("{ty}[{i}].agree[{k}].v: {} is not a coordinate of {}", a.v, r.to)); }
-            for (g, n) in [(a.gu, "gu"), (a.gv, "gv")] { if !(g.is_finite() && g != 0.0) { v.push(format!("{ty}[{i}].agree[{k}].{n}: gain must be finite and non-zero")); } }
+            for (g, n) in [(a.gu, "gu"), (a.gv, "gv")] { if !(g.is_finite() && (1e-100..=1e100).contains(&g.abs())) { v.push(format!("{ty}[{i}].agree[{k}].{n}: gain must be finite and non-zero, with 1e-100 <= |gain| <= 1e100 (so squares and sums of squares stay in f64)")); } }
         }
     } }
     v
@@ -106,7 +106,7 @@ pub fn decode(e: &Encode, x: f64) -> Value {
         Encode::Number => serde_json::json!(x),
         Encode::Bool => Value::Bool(x >= 0.5),
         Encode::Affine([lo, hi]) => serde_json::json!(lo + x * (hi - lo)),
-        Encode::Ordinal(t) => t.iter().min_by(|a, b| (a.1 - x).abs().partial_cmp(&(b.1 - x).abs()).unwrap().then(a.0.cmp(b.0)))
+        Encode::Ordinal(t) => t.iter().min_by(|a, b| (a.1 - x).abs().total_cmp(&(b.1 - x).abs()).then(a.0.cmp(b.0)))
                                 .map(|(k, _)| Value::String(k.clone())).unwrap_or(Value::Null),
     }
 }

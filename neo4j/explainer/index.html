@@ -40,7 +40,7 @@ button:hover{border-color:var(--ink)}button:focus-visible{outline:2px solid var(
     <div class="stat"><b class="r">4 of 4</b><span>planted conflicts found, no false flags</span></div>
     <div class="stat"><b>346,840</b><span>associativity cases checked exhaustively</span></div>
     <div class="stat"><b>13,340</b><span>compositions run through sheaf-core (bridge law)</span></div>
-    <div class="stat"><b>49 / 49</b><span>law and regression tests green; core 70 / 70, untouched</span></div>
+    <div class="stat"><b>56 / 56</b><span>law and regression tests green; core 70 / 70, untouched</span></div>
   </div>
 </div></section>
 
@@ -103,7 +103,7 @@ button:hover{border-color:var(--ink)}button:focus-visible{outline:2px solid var(
 </style>
 <section class="band" id="laws"><div class="wrap">
   <h2>What is established, and how</h2>
-  <p>An independent agent that did not write the code reviewed it and found 7 serious defects. One was that writing <code>"0.75"</code> instead of <code>0.75</code> slipped past the gate; another was a comment-injection path. All are fixed, each with a regression test. The spec is a law ontology rather than a flat list: global laws, interface laws on every edge, and local laws per element, decomposed operadically to depth 3. <span class="tier x">X</span> means exhaustive over a stated bounded domain. <span class="tier">S</span> means seeded samples, <span class="tier">R</span> a named test, and <span class="tier">C</span> inherited from sheaf-core. Bend and Haskell proofs are targets for the Mac, because neither could run in the build workspace.</p>
+  <p>An independent agent that did not write the code reviewed it and found 7 serious defects. One was that writing <code>"0.75"</code> instead of <code>0.75</code> slipped past the gate; another was a comment-injection path. All are fixed, each with a regression test. A second pass by the same reviewer confirmed the fixes and found five more issues, including a two-write route around the typing check; those are fixed too. The spec is a law ontology rather than a flat list: global laws, interface laws on every edge, and local laws per element, decomposed operadically to depth 3. <span class="tier x">X</span> means exhaustive over a stated bounded domain. <span class="tier">S</span> means seeded samples, <span class="tier">R</span> a named test, and <span class="tier">C</span> inherited from sheaf-core. Bend and Haskell proofs are targets for the Mac, because neither could run in the build workspace.</p>
   <div class="scroll"><table class="ledger stack" id="ledger"><thead><tr><th>Law</th><th>Statement</th><th>Tier</th><th>Cases</th></tr></thead><tbody></tbody></table></div>
 </div></section>
 

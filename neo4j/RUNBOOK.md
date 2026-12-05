@@ -9,7 +9,7 @@ itself never opens a network connection (G4).
 ```sh
 cd sheaf-products/rust/sheaf-graph
 cargo build --release            # links ../../../sheaf-core/crates/sheaf-cli (core read-only)
-cargo test --release             # 49 law + regression tests: ~20 s
+cargo test --release             # 56 law + regression tests: ~20 s
 alias sg=$PWD/target/release/sheaf-graph
 ```
 

@@ -6,7 +6,7 @@
 //! (tx, id), never by arrival.
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashMap};
 
 /// +∞ for open valid intervals.
 pub const FOREVER: i64 = i64::MAX;
@@ -50,6 +50,8 @@ impl Fact {
     pub fn check(&self) -> Vec<String> {
         let mut v = vec![];
         if self.subject.is_empty() { v.push("subject is empty".into()); }
+        for (name, f) in [("subject", &self.subject), ("attr", &self.attr), ("agent", &self.agent), ("source", &self.source)] {
+            if f.chars().any(|c| c.is_control()) { v.push(format!("{name} contains a control character")); } }
         if self.attr.is_empty() { v.push("attr is empty".into()); }
         if self.agent.is_empty() { v.push("agent is empty (every fact is attributed)".into()); }
         if self.source.is_empty() { v.push("source is empty (every fact says where it came from)".into()); }
@@ -68,20 +70,21 @@ impl Fact {
 }
 
 /// The append-only log. Facts are only ever appended; ids are unique; stamps strictly increase in append order.
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
-pub struct Log { facts: Vec<Fact> }
+#[derive(Debug, Clone, Default)]
+pub struct Log { facts: Vec<Fact>, index: HashMap<String, usize> }
+impl PartialEq for Log { fn eq(&self, o: &Log) -> bool { self.facts == o.facts } }
 
 impl Log {
     pub fn new() -> Log { Log::default() }
     pub fn facts(&self) -> &[Fact] { &self.facts }
     pub fn head(&self) -> Option<&Stamp> { self.facts.last().map(|f| f.stamp()) }
-    pub fn contains(&self, id: &str) -> bool { self.facts.iter().any(|f| f.id == id) }
-    pub fn get(&self, id: &str) -> Option<&Fact> { self.facts.iter().find(|f| f.id == id) }
+    pub fn contains(&self, id: &str) -> bool { self.index.contains_key(id) }
+    pub fn get(&self, id: &str) -> Option<&Fact> { self.index.get(id).map(|&i| &self.facts[i]) }
 
     /// HLC: the next stamp after the head for a proposed wall time.
     pub fn next_stamp(&self, wall: i64, agent: &str) -> Stamp {
         match self.head() {
-            Some(h) if wall <= h.wall => Stamp { wall: h.wall, counter: h.counter + 1, agent: agent.into() },
+            Some(h) => tick(h, wall, agent),
             _ => Stamp { wall, counter: 0, agent: agent.into() },
         }
     }
@@ -91,26 +94,27 @@ impl Log {
     pub fn append(&mut self, batch: Vec<Fact>, wall: i64, quarantined: bool) -> Result<Vec<String>, Vec<String>> {
         let staged = self.stage(batch, wall)?;
         let mut out = vec![];
-        for mut f in staged { f.quarantined = quarantined; out.push(f.id.clone()); self.facts.push(f); }
+        for mut f in staged { f.quarantined = quarantined; out.push(f.id.clone()); self.index.insert(f.id.clone(), self.facts.len()); self.facts.push(f); }
         Ok(out)
     }
 
     /// Validate and stamp a batch as `append` would, without appending: the gate's staged delta (no log copy).
     pub fn stage(&self, batch: Vec<Fact>, wall: i64) -> Result<Vec<Fact>, Vec<String>> {
         // stamps continue from this log's head; targets may be in this log or earlier in the batch
-        let mut errs = vec![]; let mut out: Vec<Fact> = vec![]; let mut seen: BTreeSet<String> = BTreeSet::new();
+        let mut errs = vec![]; let mut out: Vec<Fact> = vec![]; let mut seen: BTreeSet<String> = BTreeSet::new(); let mut out_ix: HashMap<String, usize> = HashMap::new();
         let mut head = self.head().cloned();
         for (i, mut f) in batch.into_iter().enumerate() {
             for e in f.check() { errs.push(format!("fact {i} ({} {}): {e}", f.subject, f.attr)); }
             f.id = f.content_id();
             if let Some(t) = &f.target {
-                match self.get(t).or_else(|| out.iter().find(|s| &s.id == t)) {
+                match self.get(t).or_else(|| out_ix.get(t.as_str()).map(|&k| &out[k])) {
                     None => errs.push(format!("fact {i}: target {t} is not in the log")),
                     Some(g) if (g.subject.as_str(), g.attr.as_str()) != (f.subject.as_str(), f.attr.as_str()) => errs.push(format!("fact {i}: target {t} is about ({}, {}), not ({}, {})", g.subject, g.attr, f.subject, f.attr)),
                     _ => {}
                 } }
             if self.contains(&f.id) || !seen.insert(f.id.clone()) { continue; }
-            let s = match &head { Some(h) if wall <= h.wall => Stamp { wall: h.wall, counter: h.counter + 1, agent: f.agent.clone() }, _ => Stamp { wall, counter: 0, agent: f.agent.clone() } };
+            out_ix.insert(f.id.clone(), out.len());
+            let s = match &head { Some(h) => tick(h, wall, &f.agent), None => Stamp { wall, counter: 0, agent: f.agent.clone() } };
             head = Some(s.clone()); f.tx = Some(s); out.push(f);
         }
         if errs.is_empty() { Ok(out) } else { Err(errs) }
@@ -126,13 +130,33 @@ impl Log {
         sheaf_graph::sha256_hex(serde_json::to_string(&ids).unwrap().as_bytes())
     }
 
-    /// Rebuild a log from committed facts in any order (T3 replay): sorted by (tx, id); stamps must be unique.
+    /// Canonical digest of the prefix ≤ basis, where no basis means the empty prefix (a certificate's basis).
+    pub fn basis_digest(&self, basis: Option<&Stamp>) -> String {
+        match basis { Some(_) => self.digest(basis), None => sheaf_graph::sha256_hex(b"[]") }
+    }
+
+    /// Rebuild a log from committed facts in any order (T3 replay): sorted by (tx, id). A log read from a file is not
+    /// trusted: every fact must carry a stamp, be well formed and carry its own content id; one id appears at one stamp;
+    /// two facts never share a stamp.
     pub fn from_facts(mut facts: Vec<Fact>) -> Result<Log, String> {
+        for f in &facts {
+            if f.tx.is_none() { return Err(format!("fact {} ({} {}) has no stamp", f.id, f.subject, f.attr)); }
+            let e = f.check(); if !e.is_empty() { return Err(format!("fact {} ({} {}): {}", f.id, f.subject, f.attr, e.join("; "))); }
+            if f.id != f.content_id() { return Err(format!("fact {} ({} {}) does not carry its content id {}: edited or forged", f.id, f.subject, f.attr, f.content_id())); }
+        }
         facts.sort_by(|a, b| a.stamp().cmp(b.stamp()).then(a.id.cmp(&b.id)));
         for w in facts.windows(2) { if w[0].stamp() == w[1].stamp() && w[0].id != w[1].id { return Err(format!("two facts share stamp {:?}", w[0].stamp())); } }
-        facts.dedup_by(|a, b| a.id == b.id);
-        Ok(Log { facts })
+        facts.dedup_by(|a, b| a.id == b.id && a.tx == b.tx);
+        let mut index = HashMap::with_capacity(facts.len());
+        for (i, f) in facts.iter().enumerate() { if index.insert(f.id.clone(), i).is_some() { return Err(format!("fact {} appears at two stamps", f.id)); } }
+        Ok(Log { facts, index })
     }
+}
+
+/// The HLC tick after `h` for a proposed wall time; the counter rolls into the wall instead of overflowing.
+fn tick(h: &Stamp, wall: i64, agent: &str) -> Stamp {
+    if wall > h.wall { return Stamp { wall, counter: 0, agent: agent.into() }; }
+    match h.counter.checked_add(1) { Some(c) => Stamp { wall: h.wall, counter: c, agent: agent.into() }, None => Stamp { wall: h.wall.saturating_add(1), counter: 0, agent: agent.into() } }
 }
 
 /// Helper for tests and the CLI: a property assertion.

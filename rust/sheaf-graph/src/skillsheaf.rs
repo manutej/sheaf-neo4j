@@ -19,7 +19,10 @@ impl Types {
         let mut m = BTreeMap::new();
         let Some(o) = v.as_object() else { return Err("types must be an object".into()) };
         for (k, e) in o { if e.as_str() == Some("opaque") { continue; }
-            m.insert(k.clone(), serde_json::from_value::<Encode>(e.clone()).map_err(|x| format!("type {k}: {x}"))?); }
+            let enc = serde_json::from_value::<Encode>(e.clone()).map_err(|x| format!("type {k}: {x}"))?;
+            match &enc { Encode::Affine([lo, hi]) if !(lo.is_finite() && hi.is_finite() && lo < hi) => return Err(format!("type {k}: affine needs finite lo < hi")),
+                         Encode::Ordinal(t) if t.is_empty() || t.values().any(|x| !x.is_finite()) => return Err(format!("type {k}: ordinal table must be non-empty and finite")), _ => {} }
+            m.insert(k.clone(), enc); }
         Ok(Types(m))
     }
     pub fn get(&self, ty: &str) -> Option<&Encode> { self.0.get(ty) }
@@ -36,12 +39,13 @@ pub fn load_skills(text: &str) -> Result<SkillFile, String> {
 
 /// K1. Nodes: every typed port end; rows: every typed wire (identity, gain 1). `prefix` renames boxes ("h/").
 pub fn skill_sheaf(s: &Skill, types: &Types, prefix: &str) -> CoordSheaf {
-    let pre = |e: &str| -> String { let (b, p) = split(e).unwrap(); format!("{prefix}{b}.{p}") };
+    // total: callers type-check first (drift, skill-cypher refuse unchecked skills); a malformed endpoint is skipped (P1-2)
+    let pre = |e: &str| -> String { match split(e) { Some((b, p)) => format!("{prefix}{b}.{p}"), None => format!("{prefix}{e}") } };
     let mut nodes: Vec<CoordNode> = vec![]; let mut idx: BTreeMap<String, usize> = BTreeMap::new();
     let mut add = |role: &str, e: &str, ty: &str, nodes: &mut Vec<CoordNode>| {
         if types.get(ty).is_none() { return; }
         let id = format!("{role}:{}", pre(e)); if idx.contains_key(&id) { return; }
-        let (b, p) = split(e).unwrap();
+        let Some((b, p)) = split(e) else { return };
         idx.insert(id.clone(), nodes.len());
         nodes.push(CoordNode { id, node: format!("{prefix}{b}"), coord: p.to_string(), prop: ty.to_string(), raw: None, value: None });
     };
@@ -57,7 +61,7 @@ pub fn skill_sheaf(s: &Skill, types: &Types, prefix: &str) -> CoordSheaf {
         let rel = format!("{prefix}w{i}");
         rows.push(Row { label: format!("{rel}#0"), rel, ty: "WIRE".into(), k: 0, u: *a, v: *b, gu: 1.0, gv: 1.0 });
     }
-    CoordSheaf { nodes, rows, warnings: vec![] }
+    CoordSheaf { nodes, rows, warnings: vec![], illtyped: vec![] }
 }
 
 /// Gluing for K2: sheaf(f) ⊔ sheaf(g) with g's boxes prefixed "h/", plus identity edges joining box h's port ends in f
@@ -88,6 +92,7 @@ pub fn cohomology(cs: &CoordSheaf) -> Result<(usize, usize), String> {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Run { #[serde(default)] pub format: String, pub skill: String, #[serde(default)] pub run: String, pub values: BTreeMap<String, Value> }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -95,19 +100,28 @@ pub struct WireDrift { pub wire: String, pub from: String, pub to: String, pub f
                        pub from_value: f64, pub to_value: f64, pub from_filled: bool, pub to_filled: bool, pub discord: f64, pub kind: &'static str }
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct DriftReport { pub format: &'static str, pub skill: String, pub run: String, pub drift: Vec<WireDrift>, pub energy: f64,
-                         pub filled: BTreeMap<String, f64>, pub ungrounded: Vec<String>, pub warnings: Vec<String>, pub verdict: &'static str }
+                         pub filled: BTreeMap<String, f64>, pub ungrounded: Vec<String>,
+                         /// recorded values the port type cannot read: reported, never treated as unrecorded (P1-3)
+                         pub illtyped: Vec<String>, pub warnings: Vec<String>, pub verdict: &'static str,
+                         /// D2 threshold: a wire drifts when (x_to − x_from)² > tau on the encoded scale
+                         pub tau: f64 }
 
 /// 1.10 drift (D1–D3).
 pub fn drift(s: &Skill, types: &Types, run: &Run, tau: f64) -> Result<DriftReport, String> {
+    let v = s.check(); if !v.is_empty() { return Err(format!("skill {} is not well-typed: {}", s.name, v.join("; "))); }
+    if !(tau.is_finite() && tau >= 0.0) { return Err(format!("tau must be finite and >= 0, got {tau}")); }
+    if !run.skill.is_empty() && run.skill != s.name { return Err(format!("run {} was recorded for skill {:?}, not {:?}", run.run, run.skill, s.name)); }
     let mut cs = skill_sheaf(s, types, "");
-    let mut warnings = vec![];
+    let mut warnings = vec![]; let mut matched = 0usize; let mut illtyped = vec![];
     for (k, v) in &run.values {
         match cs.nodes.iter_mut().find(|n| &n.id == k) {
             None => warnings.push(format!("run value {k} names no typed port end of {}", s.name)),
-            Some(n) => { n.raw = Some(v.clone()); match encode(types.get(&n.prop).unwrap(), Some(v)) {
-                Enc::Value(x) => n.value = Some(x), Enc::Missing => {}, Enc::Bad(why) => warnings.push(format!("{k}: {why}; treated as unrecorded")) } }
+            Some(n) => { matched += 1; n.raw = Some(v.clone()); match types.get(&n.prop).map(|e| encode(e, Some(v))) {
+                Some(Enc::Value(x)) => n.value = Some(x), Some(Enc::Missing) | None => {},
+                Some(Enc::Bad(why)) => illtyped.push(format!("{k} = {v}: {why}")) } }
         }
     }
+    if matched == 0 && !run.values.is_empty() { return Err(format!("no run value names a typed port end of {} (expected keys like src:<step>.<port>, tgt:<step>.<port>)", s.name)); }
     let f = crate::coherence::fill(&cs, 1)?;
     let mut drift = vec![]; let mut energy = 0.0;
     for (i, r) in cs.rows.iter().enumerate() {
@@ -116,7 +130,7 @@ pub fn drift(s: &Skill, types: &Types, run: &Run, tau: f64) -> Result<DriftRepor
         energy += d;
         if d > tau {
             let (a, b) = (&cs.nodes[r.u], &cs.nodes[r.v]);
-            let w = &s.wires[r.rel.trim_start_matches('w').parse::<usize>().unwrap()];
+            let Some(w) = r.rel.strip_prefix('w').and_then(|i| i.parse::<usize>().ok()).and_then(|i| s.wires.get(i)) else { return Err(format!("internal: row {} names no wire", r.rel)) };
             drift.push(WireDrift { wire: r.rel.clone(), from: w.from.clone(), to: w.to.clone(), from_raw: a.raw.clone(), to_raw: b.raw.clone(),
                 from_value: f.x[r.u], to_value: f.x[r.v], from_filled: f.filled[r.u], to_filled: f.filled[r.v], discord: d,
                 kind: if f.filled[r.u] || f.filled[r.v] { "inferred" } else { "observed" } });
@@ -131,6 +145,7 @@ pub fn drift(s: &Skill, types: &Types, run: &Run, tau: f64) -> Result<DriftRepor
     }
     let filled = (0..cs.nodes.len()).filter(|&i| f.filled[i] && f.grounded[i]).map(|i| (cs.nodes[i].id.clone(), f.x[i])).collect();
     let ungrounded = (0..cs.nodes.len()).filter(|&i| f.filled[i] && !f.grounded[i]).map(|i| cs.nodes[i].id.clone()).collect();
-    let verdict = if drift.iter().any(|d| d.kind == "observed") { "drift" } else if drift.is_empty() { "faithful" } else { "drift-inferred-only" };
-    Ok(DriftReport { format: "sheaf-graph/drift-v1", skill: s.name.clone(), run: run.run.clone(), drift, energy, filled, ungrounded, warnings, verdict })
+    let verdict = if drift.iter().any(|d| d.kind == "observed") { "drift" } else if !illtyped.is_empty() { "illtyped" }
+                  else if drift.is_empty() && energy <= tau { "faithful" } else { "drift-inferred-only" };
+    Ok(DriftReport { format: "sheaf-graph/drift-v2", skill: s.name.clone(), run: run.run.clone(), drift, energy, filled, ungrounded, illtyped, warnings, verdict, tau })
 }

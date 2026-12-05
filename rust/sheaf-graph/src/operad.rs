@@ -7,6 +7,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Port { pub name: String, pub ty: String }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
@@ -14,12 +15,15 @@ pub struct Port { pub name: String, pub ty: String }
 pub enum Kind { Script, Nl, Hole }
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Step { pub id: String, pub kind: Kind, #[serde(default)] pub inputs: Vec<Port>, #[serde(default)] pub outputs: Vec<Port> }
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Wire { pub from: String, pub to: String }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Skill { pub name: String, #[serde(default)] pub inputs: Vec<Port>, #[serde(default)] pub outputs: Vec<Port>,
                    #[serde(default)] pub steps: Vec<Step>, #[serde(default)] pub wires: Vec<Wire> }
 
@@ -61,11 +65,11 @@ impl Skill {
         let mut v = vec![];
         let mut ids = BTreeSet::new();
         for s in &self.steps {
-            if s.id == IN || s.id == OUT || s.id.contains('.') || s.id.is_empty() { v.push(format!("step id {:?} is reserved or contains '.'", s.id)); }
+            if s.id.contains('.') || s.id.contains('$') || s.id.is_empty() || !crate::schema::safe_name(&s.id) { v.push(format!("step id {:?} is empty or contains '.', '$', a backslash or a control character", s.id)); }
             if !ids.insert(s.id.as_str()) { v.push(format!("duplicate step id {}", s.id)); }
         }
         let dup = |ports: &[Port], what: String, v: &mut Vec<String>| { let mut n = BTreeSet::new(); for p in ports {
-            if p.name.contains('.') || p.name.is_empty() { v.push(format!("{what}: port name {:?} is empty or contains '.'", p.name)); }
+            if p.name.contains('.') || !crate::schema::safe_name(&p.name) { v.push(format!("{what}: port name {:?} is empty or contains '.', a backslash or a control character", p.name)); }
             if !n.insert(&p.name) { v.push(format!("{what}: duplicate port {}", p.name)); } } };
         dup(&self.inputs, format!("{} inputs", self.name), &mut v); dup(&self.outputs, format!("{} outputs", self.name), &mut v);
         for s in &self.steps { dup(&s.inputs, format!("step {} inputs", s.id), &mut v); dup(&s.outputs, format!("step {} outputs", s.id), &mut v); }
@@ -80,19 +84,21 @@ impl Skill {
                 _ => {}
             }
             *fed.entry(w.to.clone()).or_default() += 1;
-            if let (Some((a, _)), Some((b, _))) = (split(&w.from), split(&w.to)) { if a != IN && b != OUT { edges.push((a.to_string(), b.to_string())); } }
+            // only step→step wires order the steps; a wire naming an unknown box was reported above (P1-1: never unwrap here)
+            if let (Some((a, _)), Some((b, _))) = (split(&w.from), split(&w.to)) { if self.step(a).is_some() && self.step(b).is_some() { edges.push((a.to_string(), b.to_string())); } }
         }
         for t in self.targets() { match fed.get(&t).copied().unwrap_or(0) { 1 => {}, 0 => v.push(format!("{t} is not fed by any wire")), n => v.push(format!("{t} is fed by {n} wires")) } }
         // acyclic (Kahn)
         let mut indeg: BTreeMap<&str, usize> = self.steps.iter().map(|s| (s.id.as_str(), 0)).collect();
         for (_, b) in &edges { if let Some(d) = indeg.get_mut(b.as_str()) { *d += 1; } }
         let mut q: Vec<&str> = indeg.iter().filter(|(_, &d)| d == 0).map(|(k, _)| *k).collect(); let mut seen = 0;
-        while let Some(x) = q.pop() { seen += 1; for (a, b) in &edges { if a == x { let d = indeg.get_mut(b.as_str()).unwrap(); *d -= 1; if *d == 0 { q.push(b.as_str()); } } } }
+        while let Some(x) = q.pop() { seen += 1; for (a, b) in &edges { if a == x { if let Some(d) = indeg.get_mut(b.as_str()) { *d -= 1; if *d == 0 { q.push(b.as_str()); } } } } }
         if seen < self.steps.len() { v.push("step graph has a cycle".into()); }
         v
     }
 
-    /// Normal form for ≅: steps sorted by id, port lists sorted, wires sorted and deduplicated.
+    /// Normal form for ≅: steps sorted by id, port lists sorted, wires sorted and deduplicated. No renaming: ≅ is
+    /// equality given compose's deterministic "h/<id>" naming (stronger than isomorphism; see ONTOLOGY 1.8).
     pub fn normal(&self) -> Skill {
         let sp = |p: &[Port]| { let mut p = p.to_vec(); p.sort(); p };
         let mut steps: Vec<Step> = self.steps.iter().map(|s| Step { id: s.id.clone(), kind: s.kind, inputs: sp(&s.inputs), outputs: sp(&s.outputs) }).collect();
@@ -116,12 +122,14 @@ pub fn unit_for(name: &str, s: &Step) -> Skill {
     Skill { name: name.into(), inputs: s.inputs.clone(), outputs: s.outputs.clone(), steps: vec![Step { id: "u".into(), ..s.clone() }], wires }
 }
 
-/// O1 + O2 + O3: f ∘_h g. Refused (nothing built) unless f and g are well-typed, h is a box of f, and g's interface
-/// equals h's. Inner step ids become "h/<id>". Wires through the interface are fused.
+/// O1 + O2 + O3: f ∘_h g. Refused (nothing built) unless f and g are well-typed, h is a hole of f, g's interface
+/// equals h's, and no step of f is already named "h/<id of a step of g>" (freshness). Inner step ids become "h/<id>".
+/// Wires through the interface are fused.
 pub fn compose(f: &Skill, h: &str, g: &Skill) -> Result<Skill, Vec<String>> {
     let mut errs: Vec<String> = f.check().into_iter().map(|e| format!("outer: {e}")).collect();
     errs.extend(g.check().into_iter().map(|e| format!("inner: {e}")));
     let Some(hole) = f.step(h) else { errs.push(format!("outer skill {} has no step {h}", f.name)); return Err(errs) };
+    if hole.kind != Kind::Hole { errs.push(format!("step {h} of {} is a {:?} step, not a hole: only holes are substituted", f.name, hole.kind)); }
     if iface(&hole.inputs, &hole.outputs) != g.interface() {
         let show = |ps: &[Port]| ps.iter().map(|p| format!("{}:{}", p.name, p.ty)).collect::<Vec<_>>().join(", ");
         errs.push(format!("interface mismatch at {h}: box is ({}) -> ({}), skill {} is ({}) -> ({})", show(&hole.inputs), show(&hole.outputs), g.name, show(&g.inputs), show(&g.outputs)));

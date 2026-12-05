@@ -11,15 +11,22 @@ use std::fmt::Write;
 
 /// A Cypher string literal (JSON escapes are a subset of Cypher's: \" \\ \b \f \n \r \t \uXXXX).
 pub fn lit_str(s: &str) -> String { serde_json::to_string(s).unwrap() }
-/// A backtick-quoted identifier.
+/// A backtick-quoted identifier. Callers pass only names that satisfy `schema::safe_name` (no backslash — Cypher
+/// interprets \uXXXX inside backticks — no control characters, non-empty); `checked_ident` enforces it.
 pub fn ident(s: &str) -> String { format!("`{}`", s.replace('`', "``")) }
+pub fn checked_ident(s: &str) -> Result<String, String> {
+    if crate::schema::safe_name(s) { Ok(ident(s)) } else { Err(format!("name {s:?} cannot be emitted safely (empty, a backslash, or a control character)")) }
+}
+/// Text that may appear in a `//` comment: anything outside printable ASCII is replaced, so no newline (or Unicode
+/// line separator) can end the comment and start a statement (E1, P1-4).
+pub fn comment_safe(s: &str) -> String { s.chars().map(|c| if (' '..='~').contains(&c) { c } else { '?' }).collect() }
 pub fn lit_num(x: f64) -> String { if x.is_finite() { let s = format!("{x:?}"); s } else { "null".into() } }
 /// Any JSON value as a Cypher literal (maps with quoted keys, lists, strings, numbers, booleans, null).
 pub fn lit(v: &Value) -> String {
     match v {
         Value::Null => "null".into(), Value::Bool(b) => b.to_string(),
         // integers stay integers (Neo4j INTEGER), floats keep a decimal point or exponent (FLOAT)
-        Value::Number(n) => if n.is_i64() || n.is_u64() { n.to_string() } else { n.as_f64().map(lit_num).unwrap_or_else(|| "null".into()) },
+        Value::Number(n) => if n.is_i64() { n.to_string() } else { n.as_f64().map(lit_num).unwrap_or_else(|| "null".into()) }, // u64 > i64::MAX is not a Cypher INTEGER: emitted as FLOAT
         Value::String(s) => lit_str(s),
         Value::Array(a) => format!("[{}]", a.iter().map(lit).collect::<Vec<_>>().join(", ")),
         Value::Object(o) => format!("{{{}}}", o.iter().map(|(k, v)| format!("{}: {}", ident(k), lit(v))).collect::<Vec<_>>().join(", ")),
@@ -30,11 +37,13 @@ pub fn lit(v: &Value) -> String {
 /// dynamic property keys are needed), obstruction nodes linked to both endpoints, and one run node.
 pub fn writeback(a: &AuditReport, run_id: &str) -> String {
     let mut out = String::new();
-    let _ = writeln!(out, "// sheaf-graph writeback · run {run_id} · graph sha256 {} · schema sha256 {}\n// Idempotent (MATCH/MERGE/SET only). Never deletes. Generated — do not hand-edit.\n", a.graph_sha256, a.schema_sha256);
+    let _ = writeln!(out, "// sheaf-graph writeback . run {} . graph sha256 {} . schema sha256 {}\n// Idempotent (MATCH/MERGE/SET only). Never deletes. Generated - do not hand-edit.\n", comment_safe(run_id), a.graph_sha256, a.schema_sha256);
     let s = &a.summary;
     let run = serde_json::json!({"run": run_id, "verdict": s.verdict, "h0": s.h0, "h1": s.h1, "energy": s.energy, "flags": s.flags,
         "flags_observed": s.flags_observed, "fills": s.fills, "tau": s.tau, "graph_sha256": a.graph_sha256, "schema_sha256": a.schema_sha256});
     let _ = writeln!(out, "MERGE (run:SheafRun {{run: {}}}) SET run += {};\n", lit_str(run_id), lit(&run));
+    // a re-run under the same id first marks this run's earlier obstructions superseded (SET only; P2-10)
+    let _ = writeln!(out, "MATCH (:SheafRun {{run: {}}})-[:FOUND]->(old:SheafObstruction) SET old.superseded = true;\n", lit_str(run_id));
     if !a.discord_by_rel.is_empty() {
         let rows: Vec<Value> = a.discord_by_rel.iter().map(|(rel, d)| {
             let f = a.flags.iter().find(|f| &f.rel == rel);
@@ -54,18 +63,20 @@ pub fn writeback(a: &AuditReport, run_id: &str) -> String {
     if !a.flags.is_empty() {
         let rows: Vec<Value> = a.flags.iter().map(|f| serde_json::json!({"rel": f.rel, "type": f.ty, "u": f.start, "v": f.end, "discord": f.discord, "kind": f.kind,
             "detail": serde_json::to_string(&f.rows).unwrap()})).collect();
-        let _ = writeln!(out, "UNWIND {} AS row\nMERGE (o:SheafObstruction {{run: {}, rel: row.rel}})\nSET o.type = row.type, o.discord = row.discord, o.kind = row.kind, o.detail = row.detail\nWITH o, row\nMATCH (a) WHERE coalesce(a.sg_id, elementId(a)) = row.u\nMATCH (b) WHERE coalesce(b.sg_id, elementId(b)) = row.v\nMATCH (run:SheafRun {{run: {}}})\nMERGE (o)-[:WITNESS {{side: \"start\"}}]->(a)\nMERGE (o)-[:WITNESS {{side: \"end\"}}]->(b)\nMERGE (run)-[:FOUND]->(o);\n",
+        let _ = writeln!(out, "UNWIND {} AS row\nMERGE (o:SheafObstruction {{run: {}, rel: row.rel}})\nSET o.type = row.type, o.discord = row.discord, o.kind = row.kind, o.detail = row.detail, o.superseded = false\nWITH o, row\nMATCH (a) WHERE coalesce(a.sg_id, elementId(a)) = row.u\nMATCH (b) WHERE coalesce(b.sg_id, elementId(b)) = row.v\nMATCH (run:SheafRun {{run: {}}})\nMERGE (o)-[:WITNESS {{side: \"start\"}}]->(a)\nMERGE (o)-[:WITNESS {{side: \"end\"}}]->(b)\nMERGE (run)-[:FOUND]->(o);\n",
             lit(&Value::Array(rows)), lit_str(run_id), lit_str(run_id));
     }
     out
 }
 
 /// Property-type constraints implied by the schema's encoders (Enterprise / Aura feature; IF NOT EXISTS keeps it idempotent).
-pub fn constraints(s: &Schema) -> String {
+pub fn constraints(s: &Schema) -> String { // names were checked by schema::check (T4 safe names)
     let mut out = String::from("// sheaf-graph: property-type constraints implied by sheaf-schema encoders.\n// Property type constraints need Enterprise Edition or Aura. Generated — do not hand-edit.\n");
     for (label, coords) in &s.labels { for (name, c) in coords {
-        let ty = match &c.encode { Encode::Number | Encode::Affine(_) => "FLOAT", Encode::Bool => "BOOLEAN", Encode::Ordinal(_) => "STRING" };
-        let cname = format!("sheaf_{}_{}", label, name).chars().map(|ch| if ch.is_ascii_alphanumeric() || ch == '_' { ch } else { '_' }).collect::<String>();
+        // the encoders accept any JSON number, and the loader keeps integers INTEGER: so numeric coordinates allow both (P1-6)
+        let ty = match &c.encode { Encode::Number | Encode::Affine(_) => "INTEGER | FLOAT", Encode::Bool => "BOOLEAN", Encode::Ordinal(_) => "STRING" };
+        // label and coordinate joined with "__" and every other character kept: names stay distinct (P3-8)
+        let cname = format!("sheaf__{label}__{name}");
         let _ = writeln!(out, "CREATE CONSTRAINT {} IF NOT EXISTS FOR (n:{}) REQUIRE n.{} IS :: {};", ident(&cname), ident(label), ident(&c.prop), ty);
     } }
     out
@@ -73,9 +84,10 @@ pub fn constraints(s: &Schema) -> String {
 
 /// Persist a skill as a graph (procedural graph): (:SheafSkill)-[:HAS_STEP]->(:SheafStep), wires as [:WIRE] between
 /// steps, with the outer interface as two pseudo-steps "$in" / "$out".
-pub fn skill(sk: &Skill) -> String {
+pub fn skill(sk: &Skill) -> Result<String, String> {
+    let v = sk.check(); if !v.is_empty() { return Err(format!("skill {} is not well-typed: {}", sk.name, v.join("; "))); }
     let mut out = String::new();
-    let _ = writeln!(out, "// sheaf-graph skill {} — idempotent MERGE. Generated — do not hand-edit.", sk.name);
+    let _ = writeln!(out, "// sheaf-graph skill {} - idempotent MERGE. Generated - do not hand-edit.", comment_safe(&sk.name));
     let _ = writeln!(out, "MERGE (s:SheafSkill {{name: {}}}) SET s.inputs = {}, s.outputs = {};", lit_str(&sk.name),
         lit_str(&serde_json::to_string(&sk.inputs).unwrap()), lit_str(&serde_json::to_string(&sk.outputs).unwrap()));
     let mut steps: Vec<Value> = vec![serde_json::json!({"id": IN, "kind": "interface", "ports": "[]"}), serde_json::json!({"id": OUT, "kind": "interface", "ports": "[]"})];
@@ -87,11 +99,13 @@ pub fn skill(sk: &Skill) -> String {
         Some(serde_json::json!({"a": a, "p": p, "b": b, "q": q, "ty": sk.source_ty(&w.from).unwrap_or("?")})) }).collect();
     let _ = writeln!(out, "UNWIND {} AS row\nMATCH (x:SheafStep {{skill: {}, id: row.a}}), (y:SheafStep {{skill: {}, id: row.b}})\nMERGE (x)-[w:WIRE {{from_port: row.p, to_port: row.q}}]->(y)\nSET w.type = row.ty;",
         lit(&Value::Array(wires)), lit_str(&sk.name), lit_str(&sk.name));
-    out
+    Ok(out)
 }
 
 /// Load a JSONL graph into an empty database (demo / test). Every element keeps its id in `sg_id`. CREATE only.
-pub fn load(g: &crate::graph::Graph) -> String {
+pub fn load(g: &crate::graph::Graph) -> Result<String, String> {
+    for n in &g.nodes { for l in &n.labels { checked_ident(l)?; } for k in n.props.keys() { checked_ident(k)?; } }
+    for r in &g.rels { checked_ident(&r.ty)?; for k in r.props.keys() { checked_ident(k)?; } }
     let mut out = String::from("// sheaf-graph fixture loader: run on an EMPTY database. CREATE only. Generated — do not hand-edit.\n");
     let mut labels: std::collections::BTreeSet<&str> = Default::default();
     for n in &g.nodes { for l in &n.labels { labels.insert(l); } }
@@ -109,5 +123,5 @@ pub fn load(g: &crate::graph::Graph) -> String {
         let lb = g.node(&r.end).and_then(|n| n.labels.first()).map(|l| format!(":{}", ident(l))).unwrap_or_default();
         let _ = writeln!(out, "MATCH (a{la} {{sg_id: {}}}), (b{lb} {{sg_id: {}}}) CREATE (a)-[:{} {}]->(b);", lit_str(&r.start), lit_str(&r.end), ident(&r.ty), lit(&Value::Object(p)));
     }
-    out
+    Ok(out)
 }

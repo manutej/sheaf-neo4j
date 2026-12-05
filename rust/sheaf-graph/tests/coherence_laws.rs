@@ -147,11 +147,14 @@ fn ungrounded_fill_is_marked_and_h0_relative_counts_unpinned_components() {
     let ung: Vec<&str> = a.fills.iter().filter(|f| !f.grounded).map(|f| f.coord.as_str()).collect();
     assert_eq!(ung, ["app-6.risk", "ra-6.risk"]);
     for f in a.fills.iter().filter(|f| !f.grounded) { assert_eq!(f.decoded, json!(null)); assert_eq!(f.value, 0.0); }
-    // cross-check against the core's certificate: dim H0(X,B;F) = number of components with no recorded value
+    // cross-check against the core's certificate: dim H0(X,B;F) = number of unpinned components that carry a free
+    // section (trivial holonomy) — not simply the unpinned count (REVIEW P2-1; see p2_1_uniqueness_follows_holonomy_not_grounding)
     let cs = compile(&g, &s).unwrap(); let comp = cs.components();
     let mut pinned = std::collections::BTreeSet::new(); for (i, c) in cs.nodes.iter().enumerate() { if c.value.is_some() { pinned.insert(comp[i]); } }
-    let unpinned = comp.iter().collect::<std::collections::BTreeSet<_>>().into_iter().filter(|c| !pinned.contains(c)).count();
-    assert_eq!(a.summary.h0_relative, Some(unpinned));
+    let free = comp.iter().copied().collect::<std::collections::BTreeSet<_>>().into_iter().filter(|c| !pinned.contains(c))
+        .filter(|&c| sheaf_graph::coherence::has_free_section(&cs, &comp, c)).count();
+    assert_eq!(a.summary.h0_relative, Some(free));
+    assert!(a.fills.iter().filter(|f| !f.grounded).all(|f| !f.unique), "trivial holonomy: ungrounded values are free, not unique");
 }
 /// F4, tier S: equal gains ⇒ each grounded fill lies within [min, max] of its component's recorded values.
 #[test]
@@ -177,7 +180,8 @@ fn fill_maximum_principle_sampled() {
 
 // ---------- 1.5 / 1.6 localize, G2 / G3 ----------
 fn direct_discord(g: &sheaf_graph::graph::Graph, s: &sheaf_graph::schema::Schema) -> BTreeMap<String, f64> {
-    // oracle: no core call — recompute (gv·xv − gu·xu)² per relationship from raw properties and the product's fill
+    // no-core oracle: recompute (gv·xv − gu·xu)² per relationship from the product's compile + fill, without the core.
+    // It checks the core path (L1, top law), NOT compile itself — g2_independent_oracle_on_loan shares no product code.
     let cs = compile(g, s).unwrap(); let f = sheaf_graph::coherence::fill(&cs, 1).unwrap();
     let mut d = BTreeMap::new();
     for r in &cs.rows { *d.entry(r.rel.clone()).or_insert(0.0) += (r.gv * f.x[r.v] - r.gu * f.x[r.u]).powi(2); }

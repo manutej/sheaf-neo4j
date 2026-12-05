@@ -1,0 +1,6 @@
+{"types":{"A":"number"},"skills":[
+ {"name":"f","inputs":[{"name":"a","ty":"A"}],"outputs":[{"name":"o","ty":"A"}],
+  "steps":[{"id":"h","kind":"hole","inputs":[{"name":"i0","ty":"A"}],"outputs":[{"name":"o0","ty":"A"}]},
+           {"id":"h/$in","kind":"script","inputs":[],"outputs":[{"name":"i0","ty":"A"}]}],
+  "wires":[{"from":"$in.a","to":"h.i0"},{"from":"h.o0","to":"$out.o"}]},
+ {"name":"g","inputs":[{"name":"i0","ty":"A"}],"outputs":[{"name":"o0","ty":"A"}],"steps":[],"wires":[{"from":"$in.i0","to":"$out.o0"}]}]}

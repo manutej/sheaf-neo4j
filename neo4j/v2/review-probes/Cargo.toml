@@ -1,0 +1,11 @@
+[package]
+name = "probe"
+version = "0.1.0"
+edition = "2021"
+[dependencies]
+sheaf-chrono = { path = "/home/claude/sheaf-products/rust/sheaf-chrono" }
+sheaf-graph = { path = "/home/claude/sheaf-products/rust/sheaf-graph" }
+serde_json = "=1.0.140"
+rayon = "1"
+[profile.release]
+debug = false

@@ -1,0 +1,31 @@
+# sheaf-chrono — bitemporal, parallel, content-addressed memory core (neo4j/v2/SPEC.md).
+# Builds on sheaf-graph (schema, compile) and uses sheaf-core (sheaf_cli::v1) only as a test oracle; the core is read-only.
+[package]
+name = "sheaf-chrono"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85.1"
+license = "MIT"
+publish = false
+
+[lib]
+name = "sheaf_chrono"
+path = "src/lib.rs"
+
+[[bin]]
+name = "sheaf-chrono"
+path = "src/main.rs"
+
+[dependencies]
+sheaf-graph = { path = "../sheaf-graph" }
+serde = { version = "=1.0.219", features = ["derive"] }
+serde_json = "=1.0.140"
+sha2 = "0.10"
+rayon = "1"
+
+[dev-dependencies]
+# the core is the test oracle only (ROOT fence): src/ never calls it
+sheaf-cli = { path = "../../../sheaf-core/crates/sheaf-cli" }
+
+[profile.release]
+debug = false

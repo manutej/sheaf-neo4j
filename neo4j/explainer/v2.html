@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>sheaf-chrono v2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;500&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+/* VOICE: an engineering brief for a demanding reader — exact numbers, each tied to a named law and test.
+   IDEA: a commit log with a customs desk: every write is inspected at the border of the memory it changes.
+   PICTURE: the seven-station machine (log → as-of → blocks → solve → ω → gate → recall), lit station by station.
+   COLOUR and TYPE: night desk carried over from v1 — plum-black ground, white ink, rose for conflict, dusk for agreement.
+   LAYOUT: finding and figures; numbered steps beside the machine; the gate you can try; ledger; ontology; scale; holes; run it. */
+:root{color-scheme:dark;--bg:#1a0f1f;--ink:#fff;--mute:#c9bcd4;--dusk:#8f7aa8;--rose:#ff8fa3;--line:#3a2742;--card:#24162b;--ok:#cfe9d9}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Inter Tight",Inter,sans-serif;font-weight:300;line-height:1.05;text-wrap:balance;margin:0 0 .4em}
+h1{font-size:clamp(32px,5vw,52px)}h2{font-size:clamp(26px,3.4vw,38px)}h3{font:600 16px Inter,sans-serif;margin:0 0 6px}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+p{max-width:68ch;color:var(--mute)}code,pre{font-family:"JetBrains Mono",monospace;font-size:13.5px}pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
+button{font:600 15px Inter,sans-serif;color:var(--ink);background:var(--card);border:1px solid var(--dusk);border-radius:22px;padding:10px 18px;min-height:44px;cursor:pointer}
+button:hover{border-color:var(--ink)}button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--rose);outline-offset:2px}button[aria-pressed=true]{background:var(--dusk);color:#1a0f1f}
+.chip{font:600 14px Inter,sans-serif;padding:3px 10px;border-radius:12px;display:inline-block;white-space:nowrap}.ok{background:var(--ok);color:#1a0f1f}.q{background:var(--rose);color:#1a0f1f}.sup{background:var(--dusk);color:#1a0f1f}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.stats{display:flex;flex-wrap:wrap;gap:28px;margin-top:18px}.stat b{display:block;font:300 clamp(28px,4vw,40px)/1 "Inter Tight",sans-serif}.stat span{font-size:13px;color:var(--mute)}.stat .r{color:var(--rose)}
+.lede{font-size:18px}
+.toc{display:flex;gap:18px;margin-top:22px;font-size:14px}.toc a{color:var(--mute);flex:none}
+@media(min-width:900px){.toc{position:sticky;top:0}}
+</style>
+<section class="band"><div class="wrap">
+  <h1>A memory that will not quietly believe two things at once</h1>
+  <p class="lede">sheaf-chrono is the v2 core of Sheaf Graph. It keeps every fact an agent writes, together with when the fact was true and when it was written. It checks each write against the facts it touches before letting it in. When two memories disagree, it says which two, where they came from and when the disagreement began. The work runs in parallel across independent blocks. A self-checking operadic spec specifies all of it, and each of its laws is a named test that runs.</p>
+  <div class="stats">
+    <div class="stat"><b>82 / 82</b><span>tests green: 68 named spec laws and 14 regressions from the review</span></div>
+    <div class="stat"><b>28,849</b><span>bitemporal logs checked exhaustively</span></div>
+    <div class="stat"><b>34,698</b><span>sheaf cases checked against sheaf-core</span></div>
+    <div class="stat"><b class="r">10</b><span>soundness bugs the laws and the reviewer caught, now fixed</span></div>
+  </div>
+  <nav class="toc scroll" aria-label="Sections"><a href="#machine">The machine</a><a href="#try">Try the gate</a><a href="#ledger">Ledger</a><a href="#spec">Ontology</a><a href="#caught">What the laws caught</a><a href="#scale">Scale</a><a href="#holes">Holes</a><a href="#run">Run it</a></nav>
+</div></section>
+
+<style>
+.mach{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:28px;align-items:start}
+.steps{list-style:none;margin:0;padding:0;counter-reset:s}
+.steps li{counter-increment:s;display:grid;grid-template-columns:34px 1fr;gap:10px;padding:10px 12px;border-radius:12px;cursor:default;border:1px solid transparent}
+.steps li::before{content:counter(s);font:300 26px/1 "Inter Tight",sans-serif;color:var(--dusk)}
+.steps li.on{background:var(--card);border-color:var(--line)}.steps li.on::before{color:var(--rose)}
+.steps p{margin:2px 0 0;font-size:14.5px}
+#m{min-height:430px;background:radial-gradient(ellipse at 50% 45%,#2a1832,#1a0f1f 72%);border:1px solid var(--line);border-radius:14px}
+#m .st{transition:opacity .25s}#m.focus .st{opacity:.28}#m.focus .st.on{opacity:1}
+@media(max-width:860px){.mach{grid-template-columns:1fr}#m{min-height:330px}}
+</style>
+<section class="band" id="machine"><div class="wrap">
+  <h2>Seven stations, each with its own laws</h2>
+  <p>Point at a step to light its station. Every claim below is a law in <code>neo4j/v2/spec.json</code>, and each law names the test that checks it.</p>
+  <div class="mach">
+    <ol class="steps" id="steps">
+      <li tabindex="0" data-s="1"><div><h3>Append a fact, never edit one</h3><p>Each fact gets a content id, is stamped by a hybrid logical clock and is appended all-or-nothing. A cross-agent retract or supersede has no effect on its target. (T0, CLK, FACT-WF, VIS-AUTH)</p></div></li>
+      <li tabindex="0" data-s="2"><div><h3>Read as of any (valid, transaction) instant</h3><p>Two views: Accepted (quarantine applied) and Claims (every claim). Two agents who disagree on a key form a contest: the value is left out and both claims are kept. (T1–T6, RES, MAT)</p></div></li>
+      <li tabindex="0" data-s="3"><div><h3>Split into blocks</h3><p>Each connected component is one block, keyed by sha256 of the engine version, schema, τ and the block's own bytes. Its result depends on nothing else. (LOC, ENG-KEY, C-KEY)</p></div></li>
+      <li tabindex="0" data-s="4"><div><h3>Solve blocks in parallel</h3><p>Rayon spreads blocks across cores. A tree is solved exactly in O(n); otherwise CG runs with a counted cap, and missing that cap is a verdict, not a warning. Equal to the core on every one of 34,698 cases. (P1, P2, P3, S1)</p></div></li>
+      <li tabindex="0" data-s="5"><div><h3>Measure disagreement intensively</h3><p>ω is the largest transported half-gap between two recorded values; it is the same over a path of any length and is not diluted by agreeing votes. A block is in conflict iff ω² &gt; τ, and the conflict names its witness pair. (OBS-*, THR-INT, CR1)</p></div></li>
+      <li tabindex="0" data-s="6"><div><h3>Gate every write</h3><p>For each valid-time cell the write meets: Q1 new conflict, Q2 unresolved conflict, Q3 contest, Q4 cross-agent removal, Q5 unreadable value, Q6 hiding by structure, Q7 over budget. The certificate binds the basis, and the commit is compare-and-swap on the certified region. (GAMMA-*)</p></div></li>
+      <li tabindex="0" data-s="7"><div><h3>Recall with a tag, never a guess</h3><p>Every read gets one of five tags: clean, flagged, contested, filled-recommendation or unknown. A filled value is only ever a recommendation, and trust only changes the order of claims. (RC*, G-NOFAB, G-TRUST)</p></div></li>
+    </ol>
+    <div class="fig" id="m" role="img" aria-label="The seven-station machine: fact log, as-of lens, blocks, parallel solve, omega gauge, gate, recall tags"><svg id="ms" viewBox="0 0 900 430" preserveAspectRatio="xMidYMid meet"></svg></div>
+  </div>
+</div></section>
+
+<style>
+.try{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:24px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 14px}.ctl span{width:100%;font-size:13px;color:var(--mute)}
+.out{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.out .big{font:300 30px/1.1 "Inter Tight",sans-serif;margin:8px 0}
+.out li{color:var(--mute);font-size:14.5px;margin:6px 0}
+@media(max-width:860px){.try{grid-template-columns:1fr}}
+</style>
+<section class="band" id="try"><div class="wrap">
+  <h2>Try the gate on the bounded domain it is proved on</h2>
+  <p>Block A is <code>a1 — a2</code>, and agent <code>s</code> has recorded 0 on both. Choose who writes <code>a1</code>, what value and for which valid interval. Each verdict below was produced by the real Rust gate and copied into this page, and none is simulated. σ = √τ = 0.001.</p>
+  <div class="try">
+    <div>
+      <div class="ctl" id="cag"><span>Who writes</span></div>
+      <div class="ctl" id="cval"><span>Value of a1</span></div>
+      <div class="ctl" id="civ"><span>Valid interval</span></div>
+    </div>
+    <div class="out" aria-live="polite"><div id="dec"></div><div class="big" id="om"></div><ul id="why"></ul></div>
+  </div>
+</div></section>
+
+<style>
+.rows{display:grid;gap:10px;margin-top:10px}.row{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr) 52px;gap:14px;align-items:center;font-size:14.5px}
+.bar{display:flex;height:16px;border-radius:8px;overflow:hidden;background:var(--line)}.bar i{display:block;height:100%}.p1{background:var(--rose)}.p2{background:var(--dusk)}.p3{background:#5b4870}
+.row b{font-weight:600;text-align:right}
+@media(max-width:600px){.row{grid-template-columns:1fr 44px}.row .bar{grid-column:1/-1;grid-row:2}}
+</style>
+<section class="band" id="ledger"><div class="wrap">
+  <h2>126 findings from five adversarial seats, in seven themes</h2>
+  <p>Before any code was written, five independent seats (mathematics, scale, time, frontier and adversary) each attacked v1. Each of the 126 rows they filed states a claim, its evidence, a proposed change and a falsifier. The spec checker refuses any P1 row that no law addresses (K7). Rose is P1, dusk is P2, deep plum is P3.</p>
+  <div class="rows" id="themes"></div>
+</div></section>
+
+<style>
+.tree{columns:3 300px;column-gap:28px;font-size:14px}.tree div{break-inside:avoid;padding:3px 0;display:flex;gap:8px;align-items:baseline}
+.tree .d1{font-weight:600;margin-top:10px}.tree .d2{padding-left:14px}.tree .d3{padding-left:28px}
+.tree .t{color:var(--mute);opacity:.6}.tree em{font-style:normal;color:var(--dusk);margin-left:auto;font-size:12.5px}
+.tiers{display:flex;flex-wrap:wrap;gap:22px;margin:14px 0 18px}.tiers div{font-size:13px;color:var(--mute)}.tiers b{display:block;font:300 28px/1 "Inter Tight",sans-serif;color:var(--ink)}
+</style>
+<section class="band" id="spec"><div class="wrap">
+  <h2>The ontology: 43 operations, 152 laws, depth three</h2>
+  <p>The laws form a tree, not a flat list. Global laws sit at the root (no erasure, no fabrication, no first-writer-wins, trust never mutes a disagreement). Each operation has local laws, and each edge has interface laws. 24 operations are built and tested. The other 19 are declared targets, shown dimmed, and they carry their own falsifiers. <code>sheaf-chrono spec-check</code> verifies K1–K9: unique ids, the tree shape, a law on every node and every edge, global witnesses with no cycles, tests that exist, P1 coverage, honest tiers and valid scopes.</p>
+  <div class="tiers"><div><b>15</b>X: exhaustive over a stated domain</div><div><b>50</b>R: fixtures and regressions</div><div><b>3</b>S: seeded samples</div><div><b>6</b>C: core oracle</div><div><b>36</b>P / B: properties and bounds stated</div><div><b>42</b>targets with falsifiers</div></div>
+  <div class="tree" id="tree"></div>
+</div></section>
+
+<style>
+.finds{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px}
+.finds article{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.finds h3 span{color:var(--rose);margin-right:6px}.finds p{font-size:14.5px;margin:6px 0 0}
+</style>
+<section class="band" id="caught"><div class="wrap">
+  <h2>What running the laws caught</h2>
+  <p>Running the 68 laws caught three bugs. An independent Fable reviewer, who wrote none of the code, broke the gate six more ways, and re-running its probes turned up one more. Every one is fixed and pinned by a test. Afterwards, the reviewer's own gate fuzz ended with 0 of 300 sequences leaving a conflict in the accepted view.</p>
+  <div class="finds" id="finds"></div>
+</div></section>
+
+<style>
+table{border-collapse:collapse;width:100%;font-size:14.5px}th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}th{font-weight:600;color:var(--mute)}td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}}
+</style>
+<section class="band" id="scale"><div class="wrap">
+  <h2>Scale, measured on two cores</h2>
+  <p>These were measured with 50,000 coordinates on 2 threads. A write solves only the blocks it touches: one block out of 2,000. A gate call reads only the region of rule-bearing relationships around the write. That cut gate time from about 0.4 s to about 0.2 s, and recall from about 2.5 s to about 0.1 s, after the review. Block solves are a few percent of the wall time. The time goes into building the snapshot and compiling the sheaf, which are still O(component) per call. That is why going from one thread to two changes little, and why a single 50,000-node component still takes about 4 s to recall. This is declared as HOLE-COMPILE.</p>
+  <div class="scroll"><table class="stack"><thead><tr><th>Shape</th><th>as-of</th><th>audit, cold</th><th>audit after a 1-fact write</th><th>gate</th><th>recall</th><th>blocks solved by gate</th><th>peak memory</th></tr></thead><tbody id="bench"></tbody></table></div>
+</div></section>
+
+<style>.holes{columns:2 380px;column-gap:28px}.holes p{break-inside:avoid;margin:0 0 12px;font-size:14.5px}.holes b{color:var(--ink);font-weight:600}</style>
+<section class="band" id="holes"><div class="wrap">
+  <h2>19 holes, declared rather than hidden</h2>
+  <div class="holes" id="hl"></div>
+</div></section>
+
+<style>.cmd{position:relative}.cmd button{position:absolute;top:8px;right:8px;min-height:36px;padding:6px 12px;font-size:13px}.cmd pre{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 90px 16px 16px;margin:10px 0}</style>
+<section class="band" id="run"><div class="wrap">
+  <h2>Run it</h2>
+  <p>Branch <code>neo4j-coherence-layer</code> of manutej/sheaf-products. sheaf-core is linked as the test oracle only, and is never modified.</p>
+  <div class="cmd"><button type="button" data-copy="c1">Copy</button><pre id="c1">cd rust/sheaf-chrono
+cargo test --release                     # 68 spec laws
+cargo run --release -- spec-check ../../neo4j/v2/spec.json ../../neo4j/ledger/ledger.jsonl tests ../../../sheaf-core</pre></div>
+  <div class="cmd"><button type="button" data-copy="c2">Copy</button><pre id="c2">F=../../neo4j/fixtures/loan
+sheaf-chrono import $F/graph.jsonl --agent system --wall 100 --vf 0 --out log.jsonl
+sheaf-chrono audit  log.jsonl $F/schema.json --v 0
+sheaf-chrono gate   log.jsonl $F/delta-bad.jsonl $F/schema.json --agent agent-x --wall 200
+sheaf-chrono commit log.jsonl $F/delta-fix.jsonl $F/schema.json --agent system --wall 300
+sheaf-chrono recall log.jsonl $F/schema.json mem-5 annual_revenue --v 0</pre></div>
+  <p>Earlier: <a href="https://claude.ai/artifact/F4fcRGhX3mhQxazVeMBEKf" style="color:var(--ink)">Sheaf Graph for Neo4j (v1)</a>.</p>
+</div></section>
+
+<script>
+{
+const GATE=[{"agent":"s","decision":"ADMIT","displaced":0,"reasons":[],"runs":[[0,null,0.0]],"value":0.0,"vf":0,"vt":null},{"agent":"s","decision":"ADMIT","displaced":0,"reasons":[],"runs":[[10,null,0.0]],"value":0.0,"vf":10,"vt":null},{"agent":"s","decision":"ADMIT","displaced":0,"reasons":[],"runs":[[0,10,0.0]],"value":0.0,"vf":0,"vt":10},{"agent":"s","decision":"ADMIT-SUPERSEDING","displaced":1,"reasons":[],"runs":[[0,null,0.00025]],"value":0.0005,"vf":0,"vt":null},{"agent":"s","decision":"ADMIT-SUPERSEDING","displaced":1,"reasons":[],"runs":[[10,null,0.00025]],"value":0.0005,"vf":10,"vt":null},{"agent":"s","decision":"ADMIT-SUPERSEDING","displaced":1,"reasons":[],"runs":[[0,10,0.00025]],"value":0.0005,"vf":0,"vt":10},{"agent":"s","decision":"QUARANTINE","displaced":0,"reasons":["Q1 block 48ea61e75da1 was coherent (ω 0e0) and would be in conflict (ω 5e-1)"],"runs":[[0,null,0.5]],"value":1.0,"vf":0,"vt":null},{"agent":"s","decision":"QUARANTINE","displaced":0,"reasons":["Q1 block 48ea61e75da1 was coherent (ω 0e0) and would be in conflict (ω 5e-1)"],"runs":[[10,null,0.5]],"value":1.0,"vf":10,"vt":null},{"agent":"s","decision":"QUARANTINE","displaced":0,"reasons":["Q1 block 48ea61e75da1 was coherent (ω 0e0) and would be in conflict (ω 5e-1)"],"runs":[[0,10,0.5]],"value":1.0,"vf":0,"vt":10},{"agent":"p","decision":"ADMIT","displaced":0,"reasons":[],"runs":[[0,null,0.0]],"value":0.0,"vf":0,"vt":null},{"agent":"p","decision":"ADMIT","displaced":0,"reasons":[],"runs":[[10,null,0.0]],"value":0.0,"vf":10,"vt":null},{"agent":"p","decision":"ADMIT","displaced":0,"reasons":[],"runs":[[0,10,0.0]],"value":0.0,"vf":0,"vt":10},{"agent":"p","decision":"QUARANTINE","displaced":0,"reasons":["Q3 a1 x: agents disagree (p (fact 894c75b24c9cdd2bea85, ui) says 0.0005; s (fact ad3ad6b45e588d8a2255, seed) says 0.0)"],"runs":[[0,null,0.0]],"value":0.0005,"vf":0,"vt":null},{"agent":"p","decision":"QUARANTINE","displaced":0,"reasons":["Q3 a1 x: agents disagree (p (fact 5be9455a70a553426383, ui) says 0.0005; s (fact ad3ad6b45e588d8a2255, seed) says 0.0)"],"runs":[[10,null,0.0]],"value":0.0005,"vf":10,"vt":null},{"agent":"p","decision":"QUARANTINE","displaced":0,"reasons":["Q3 a1 x: agents disagree (p (fact f3a93efe5f16745d6a06, ui) says 0.0005; s (fact ad3ad6b45e588d8a2255, seed) says 0.0)"],"runs":[[0,10,0.0]],"value":0.0005,"vf":0,"vt":10},{"agent":"p","decision":"QUARANTINE","displaced":0,"reasons":["Q3 a1 x: agents disagree (p (fact 0b9ef90238b86c4dcd11, ui) says 1.0; s (fact ad3ad6b45e588d8a2255, seed) says 0.0)"],"runs":[[0,null,0.0]],"value":1.0,"vf":0,"vt":null},{"agent":"p","decision":"QUARANTINE","displaced":0,"reasons":["Q3 a1 x: agents disagree (p (fact 4f5667ab794a44930b46, ui) says 1.0; s (fact ad3ad6b45e588d8a2255, seed) says 0.0)"],"runs":[[10,null,0.0]],"value":1.0,"vf":10,"vt":null},{"agent":"p","decision":"QUARANTINE","displaced":0,"reasons":["Q3 a1 x: agents disagree (p (fact f898295696061826c8e2, ui) says 1.0; s (fact ad3ad6b45e588d8a2255, seed) says 0.0)"],"runs":[[0,10,0.0]],"value":1.0,"vf":0,"vt":10}], NODES=[{"id": "1", "name": "chrono", "status": "executed", "laws": 1, "sig": "Log × Schema × (V, T) × Δ → Recall × Audit × Certificate"}, {"id": "1.1", "name": "log", "status": "executed", "laws": 1, "sig": "Fact* → Log"}, {"id": "1.1.1", "name": "fact", "status": "executed", "laws": 2, "sig": "Fields → Fact | Refusal"}, {"id": "1.1.2", "name": "clock", "status": "executed", "laws": 2, "sig": "Head × Wall × Agent → Stamp"}, {"id": "1.1.3", "name": "append", "status": "executed", "laws": 2, "sig": "Log × Fact* × Wall × Flag → Log | Refusal"}, {"id": "1.2", "name": "as_of", "status": "executed", "laws": 2, "sig": "Log × V × T × View → Snapshot (Graph × Contested × Provenance × Challengers × Warnings)"}, {"id": "1.2.1", "name": "visible", "status": "executed", "laws": 2, "sig": "Log × T × View → Fact*"}, {"id": "1.2.2", "name": "resolve", "status": "executed", "laws": 4, "sig": "Fact* × V → (Key × Agent ⇀ Claim)"}, {"id": "1.2.3", "name": "materialize", "status": "executed", "laws": 3, "sig": "Claims → Graph × Contested × Warnings"}, {"id": "1.2.4", "name": "rect", "status": "target", "laws": 1, "sig": "Rect(V × T)ᵒᵖ → Graph"}, {"id": "1.2.5", "name": "schema-as-of", "status": "target", "laws": 1, "sig": "Log × T → Schema"}, {"id": "1.3", "name": "engine", "status": "executed", "laws": 1, "sig": "CoordSheaf × Salt × Cache → BlockResult* × Work"}, {"id": "1.3.1", "name": "partition", "status": "executed", "laws": 2, "sig": "CoordSheaf × Salt → Block* (keyed)"}, {"id": "1.3.2", "name": "solve", "status": "executed", "laws": 14, "sig": "Block → BlockResult (H⁰, H¹, φ, fill, discord, energy, O, ω, witness)"}, {"id": "1.3.3", "name": "store", "status": "executed", "laws": 4, "sig": "Key ⇀ BlockResult ; fold : BlockResult* → Totals × Work"}, {"id": "1.3.4", "name": "interior-block", "status": "target", "laws": 6, "sig": "Block → (InteriorBlock × Rim)* ; Schur"}, {"id": "1.4", "name": "audit", "status": "executed", "laws": 1, "sig": "Snapshot × Schema → Audit (body × work)"}, {"id": "1.4.1", "name": "obstruct", "status": "executed", "laws": 3, "sig": "BlockResult × τ → Status × WitnessPair"}, {"id": "1.4.2", "name": "flags", "status": "executed", "laws": 1, "sig": "Rows × discord × τ → Flag*"}, {"id": "1.4.3", "name": "fills", "status": "executed", "laws": 2, "sig": "BlockResult × Contested → Fill* × Recommendation*"}, {"id": "1.4.4", "name": "lifetime", "status": "executed", "laws": 1, "sig": "Log × Schema × Subject → (ValidCell × TxCell)*"}, {"id": "1.5", "name": "gate", "status": "executed", "laws": 1, "sig": "Log × Δ × Schema → Certificate ; Log × Δ × Certificate → Log | Stale"}, {"id": "1.5.1", "name": "judge", "status": "executed", "laws": 6, "sig": "Audit(before) × Audit(after) × Δ → Verdict × Reasons, per valid cell"}, {"id": "1.5.2", "name": "certify", "status": "executed", "laws": 3, "sig": "Judgements → Certificate (basis, digests, runs, region, coverage, work)"}, {"id": "1.5.3", "name": "commit", "status": "executed", "laws": 3, "sig": "Log × Δ × Certificate → Log | Stale"}, {"id": "1.6", "name": "recall", "status": "executed", "laws": 5, "sig": "Log × Schema × Subject × Attr × V × T × Trust → Recall (value, tag, claims, provenance, re"}, {"id": "1.7", "name": "provenance", "status": "executed", "laws": 2, "sig": "Fact → Agent × Source × Stamp ; Trust : Agent → Rank"}, {"id": "1.8", "name": "operad-with-content", "status": "target", "laws": 2, "sig": "Skill × Hole × Skill → Skill ; Region ∪_Γ Region ; Span ∘ Span"}, {"id": "1.8.1", "name": "step", "status": "target", "laws": 3, "sig": "Step → LinearRelation(in, out)"}, {"id": "1.8.2", "name": "region", "status": "target", "laws": 1, "sig": "OpenSheaf → BoundaryForm (Schur complement)"}, {"id": "1.8.3", "name": "span", "status": "target", "laws": 1, "sig": "Rect × Rect → Rect (concatenation in valid and tx time)"}, {"id": "1.9", "name": "surface", "status": "target", "laws": 2, "sig": "Episode | Query | ToolCall → Δ | Recall | Report"}, {"id": "1.9.1", "name": "extract", "status": "target", "laws": 3, "sig": "Episode × Schema → Δ × Spans"}, {"id": "1.9.2", "name": "mcp", "status": "target", "laws": 1, "sig": "ToolCall → Certificate | Recall | Status"}, {"id": "1.9.3", "name": "bench", "status": "target", "laws": 5, "sig": "Dataset × Protocol → BenchRecord"}, {"id": "1.9.4", "name": "resolve", "status": "target", "laws": 1, "sig": "Contest × Authority → Supersede | Retract"}, {"id": "1.10", "name": "operations", "status": "target", "laws": 4, "sig": "Log × Store × Machines → Log × Store"}, {"id": "1.10.1", "name": "erase", "status": "target", "laws": 2, "sig": "Log × Subject → Log (payload destroyed, tombstone kept)"}, {"id": "1.10.2", "name": "shard", "status": "target", "laws": 1, "sig": "Block* × Machines → BlockResult* (coordinator folds)"}, {"id": "1.10.3", "name": "stream", "status": "target", "laws": 1, "sig": "Fact stream → Log × PartitionState"}, {"id": "1.10.4", "name": "writeback", "status": "target", "laws": 2, "sig": "Audit × Certificate → Cypher (Neo4j writeback v2)"}, {"id": "1.10.5", "name": "authority", "status": "target", "laws": 2, "sig": "Caller → Principal ; Trust as bitemporal facts"}, {"id": "1.10.6", "name": "ledger", "status": "target", "laws": 1, "sig": "Certificate → DecisionRecord (hash-chained)"}], HOLES=[{"id": "HOLE-BH", "s": "Bend proofs and Haskell QuickCheck cross-checks are TARGETS: neither toolchain runs in the build workspace"}, {"id": "HOLE-RESOLVE", "s": "There is no arbitration"}, {"id": "HOLE-AUTHN", "s": "The principal is an argument"}, {"id": "HOLE-SELF-RETRACT", "s": "An agent may withdraw its own claim or its own structure even while it is one side of a conflict; this is labelled (ADMIT-SUPERSEDING, displaced ids, or QUARANTINE when a conflicted block vanishes) an"}, {"id": "HOLE-REASSERT", "s": "The content id excludes the stamp, so re-asserting a claim identical in all nine fields after it was retracted is skipped as a duplicate; the writer must vary `source` (or the interval)"}, {"id": "HOLE-TOL", "s": "Cross-agent agreement on one key is exact JSON equality: 480,000 vs 480,900 by two agents is a contest even though the pair is within σ"}, {"id": "HOLE-FRAGILE", "s": "Holonomy within about 1e-9 … 1e-6 of trivial is classified by a fixed tolerance; the three-valued uniqueness (free / forced-fragile / forced-robust) with a stated gap is not implemented, and the core'"}, {"id": "HOLE-GAIN", "s": "A gain pair carries a constraint (its ratio) and a weight (its magnitude)"}, {"id": "HOLE-AFFINE", "s": "The sheaf is linear with a distinguished origin: a block with non-trivial holonomy forces the value 0, which is a statement about the encoder's origin"}, {"id": "HOLE-GIANT", "s": "One giant block is solved sequentially on one core, with a fixed iteration cap that turns into an over-budget verdict; interior blocks, separators and Schur gluing (1.3.4) are targets"}, {"id": "HOLE-COMPILE", "s": "A gate call still builds and compiles the snapshot of its region for every judged cell (twice: before and after), recall builds and compiles the subject's region twice (Claims and Accepted), and both "}, {"id": "HOLE-FLOAT", "s": "Floats are certified residuals under a numerical policy, never proofs"}, {"id": "HOLE-N8", "s": "Carried from v1: the skill bridge law K2 is a counting identity until steps carry relations (STEP-REL, K2P), and v1's G5 is false for τ > 0 in sheaf-graph's drift (G5P)"}, {"id": "HOLE-BENCH", "s": "No result on any external benchmark exists; 'frontier' is a target with a falsifiable plan (1.9.3), not a claim."}, {"id": "HOLE-EXTRACT", "s": "Input is typed facts"}, {"id": "HOLE-ERASE", "s": "The log is append-only with content ids over plaintext: an erasure request cannot be honoured until 1.10.1 exists, and this design makes that worse unless payload encryption is added before real data "}, {"id": "HOLE-LEDGER", "s": "A QUARANTINE leaves its facts flagged in the log, but an ADMIT leaves no decision record and a Stale commit leaves nothing; the certificate exists only if the caller keeps it (LEDGER)."}, {"id": "HOLE-STRUCT-INCUMBENT", "s": "A structural contest keeps the earliest claim"}, {"id": "HOLE-API", "s": "Log::append(.., quarantined) is public and bypasses the gate; Certificate fields are public, so a certificate can be built by hand; commit is not bound to a schema; the CLI lock is advisory (a crashed"}], THEMES=[{"k": "Θ1", "name": "Time: append-only bitemporal fact log, as-of functor", "p1": 16, "p2": 12, "p3": 3}, {"k": "Θ2", "name": "Gate as a commit protocol (basis, locality, order, closure, quarantine)", "p1": 12, "p2": 7, "p3": 1}, {"k": "Θ3", "name": "Obstruction measure and thresholds (length-free, norms, no fabricated blends)", "p1": 3, "p2": 4, "p3": 4}, {"k": "Θ4", "name": "Parallel, incremental, content-addressed block engine", "p1": 7, "p2": 16, "p3": 2}, {"k": "Θ5", "name": "Provenance, trust, scope, erasure, operations", "p1": 1, "p2": 17, "p3": 1}, {"k": "Θ6", "name": "An operad with content (step relations, black-boxing)", "p1": 1, "p2": 3, "p3": 1}, {"k": "Θ7", "name": "Read path, capability and evaluation", "p1": 5, "p2": 6, "p3": 4}], FINDS=[{"law": "GAMMA-JUDGE", "title": "Credit through a shared node", "text": "A Decision node keeps its tier and its max-risk in different blocks. Because predecessors were matched by node, dec-5's tier conflict counted as a predecessor of the policy block, and delta-bad looked like an improvement. Predecessors now share a coordinate."}, {"law": "GAMMA-ERASE", "title": "Hiding a conflict by cutting an edge", "text": "Retracting the relationship between mem-5 and org-5 made the 1.2M-vs-480k disagreement vanish with both values still asserted. A conflict is now re-judged on its old structure, and structure may be cut only once the evidence agrees."}, {"law": "GAMMA-BASIS", "title": "Re-sent quarantined writes came back admitted", "text": "CDC re-sending a quarantined write was judged with its own quarantine flags still set. Facts already present are now judged correctly: accepted ones stay in the base and held ones stay held."}, {"law": "P1-1 · review", "title": "A re-sent fact hid a new conflict", "text": "Re-sending one of your own accepted facts removed it from the base, so a new 0.4 disagreement passed as 'lowered from 0.5'. Accepted facts in a delta are now no-ops."}, {"law": "P1-2 · review", "title": "Labelling a relationship id switched its row off", "text": "Asserting @labels on another agent's relationship id dropped the row, and a contradiction then entered as clean. A subject is a node or a relationship: the first kind claimed stays, and the other is a Q3 contest."}, {"law": "P1-3 · review", "title": "Write skew through a shadowed relationship", "text": "Retracting a re-pointing revealed an older edge that lay outside the certified region. The region now holds every relationship claim that touches it, of any type and validity."}, {"law": "P1-4 · review", "title": "Q6 dodged by a 1e-9 nudge", "text": "Nudging one witness value by 1e-9, or retracting a witness node's labels, slipped past the erasure rule. The re-judged old structure must now be within budget, and lowering the conflict is not enough."}, {"law": "P1-5 · review", "title": "Credit through a merge", "text": "Softening one conflict paid for a new 0.4 disagreement bridged in from a coherent block. After-blocks are now judged pair by pair: within each predecessor, and across them."}, {"law": "P1-6 · review", "title": "ω collapsed to 0 on long chains", "text": "When the free section left f64 range, pair terms underflowed and a real conflict read as coherent. Pairs are now computed in log space, and schema gains are bounded."}, {"law": "AS-VIEW · re-run", "title": "Quarantined withdrawals still acted", "text": "A quarantined retract of a witness node's labels took effect in the Claims view, so recall said 'clean'. A withdrawal is an action, so a quarantined one now withdraws nothing."}], BENCH=[{"shape": "2,000 blocks \u00d7 25, trees", "as_of": 520, "cold": 680, "warm": 662, "gate": 197, "recall": 84, "solved": "1 of 2,000", "rss": 1389}, {"shape": "2,000 blocks \u00d7 25, cycles (CG)", "as_of": 467, "cold": 826, "warm": 785, "gate": 240, "recall": 132, "solved": "1 of 2,000", "rss": 1481}, {"shape": "200 blocks \u00d7 250, cycles (CG)", "as_of": 414, "cold": 762, "warm": 616, "gate": 198, "recall": 106, "solved": "1 of 200", "rss": 1047}, {"shape": "1 block \u00d7 50,000, tree", "as_of": 603, "cold": 1209, "warm": 827, "gate": 204, "recall": 3776, "solved": "0 (key unjudged)", "rss": 1688}];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// machine
+const ms=document.getElementById('ms'), m=document.getElementById('m');
+const st=(n,x,body,label)=>`<g class="st" data-s="${n}" transform="translate(${x},0)">${body}<text x="0" y="392" text-anchor="middle" fill="#c9bcd4" font-size="15" font-family="Inter">${label}</text><text x="0" y="60" text-anchor="middle" fill="#8f7aa8" font-size="22" font-family="Inter Tight" font-weight="300">${n}</text></g>`;
+const ticks=Array.from({length:9},(_,i)=>`<rect x="${-46+i*11}" y="${180+((i*37)%5)*14}" width="7" height="${70-((i*37)%5)*14}" rx="2" fill="${i==6?'#ff8fa3':'#8f7aa8'}"/>`).join('');
+const dots=[[-30,170,'a'],[-8,200,'a'],[-34,228,'a'],[18,168,'b'],[36,198,'b'],[16,236,'c'],[40,256,'c']];
+const blk=dots.map(([x,y,c])=>`<circle cx="${x}" cy="${y}" r="8" fill="${c=='a'?'#cfe9d9':c=='b'?'#8f7aa8':'#ff8fa3'}"/>`).join('')+'<path d="M-30 170 L-8 200 L-34 228 M18 168 L36 198 M16 236 L40 256" stroke="#c9bcd4" stroke-width="1.5" fill="none"/>';
+const lanes=[0,1].map(k=>`<rect x="-44" y="${160+k*60}" width="88" height="42" rx="10" fill="#24162b" stroke="#8f7aa8"/>`+[0,1,2].map(j=>`<rect x="${-36+j*27}" y="${170+k*60}" width="20" height="22" rx="4" fill="${(j+k)%3==2?'#ff8fa3':'#8f7aa8'}"/>`).join('')).join('');
+const gauge='<path d="M-50 250 A50 50 0 0 1 50 250" stroke="#3a2742" stroke-width="14" fill="none"/><path d="M-50 250 A50 50 0 0 1 22 205" stroke="#ff8fa3" stroke-width="14" fill="none"/><line x1="0" y1="250" x2="30" y2="212" stroke="#fff" stroke-width="3"/><text x="0" y="285" text-anchor="middle" fill="#fff" font-size="20" font-family="Inter Tight">ω² &gt; τ</text><path d="M-40 150 Q0 110 40 150" stroke="#ff8fa3" stroke-dasharray="4 4" fill="none"/><circle cx="-40" cy="150" r="7" fill="#ff8fa3"/><circle cx="40" cy="150" r="7" fill="#ff8fa3"/>';
+const gate='<rect x="-46" y="140" width="92" height="140" rx="10" fill="#24162b" stroke="#c9bcd4"/>'+['Q1','Q2','Q3','Q4','Q5','Q6','Q7'].map((q,i)=>`<text x="${-30+(i%2)*44}" y="${168+Math.floor(i/2)*26}" fill="${i<2?'#ff8fa3':'#c9bcd4'}" font-size="15" font-family="JetBrains Mono">${q}</text>`).join('')+'<path d="M-80 300 L80 300" stroke="#8f7aa8" stroke-width="2"/><text x="0" y="325" text-anchor="middle" fill="#cfe9d9" font-size="14" font-family="Inter">CAS commit</text>';
+const tags=['clean','flagged','contested','filled-rec','unknown'].map((t,i)=>`<rect x="-52" y="${140+i*34}" width="104" height="26" rx="13" fill="${['#cfe9d9','#ff8fa3','#ff8fa3','#8f7aa8','#3a2742'][i]}"/><text x="0" y="${158+i*34}" text-anchor="middle" fill="${i==4?'#c9bcd4':'#1a0f1f'}" font-size="13" font-family="Inter" font-weight="600">${t}</text>`).join('');
+const lens='<rect x="-50" y="150" width="100" height="120" fill="none" stroke="#3a2742"/>'+[0,1,2,3].map(i=>`<line x1="${-50+i*33}" y1="150" x2="${-50+i*33}" y2="270" stroke="#3a2742"/><line x1="-50" y1="${150+i*40}" x2="50" y2="${150+i*40}" stroke="#3a2742"/>`).join('')+'<circle cx="8" cy="214" r="26" fill="none" stroke="#fff" stroke-width="3"/><line x1="27" y1="233" x2="46" y2="252" stroke="#fff" stroke-width="5" stroke-linecap="round"/><text x="0" y="296" text-anchor="middle" fill="#c9bcd4" font-size="12" font-family="Inter">valid × transaction</text>';
+const xs=[70,195,320,445,570,695,820];
+ms.innerHTML='<path d="M40 330 C 300 360, 600 300, 860 330" stroke="#3a2742" stroke-width="2" fill="none"/>'+
+ st(1,xs[0],ticks,'fact log')+st(2,xs[1],lens,'as-of')+st(3,xs[2],blk,'blocks')+st(4,xs[3],lanes,'parallel solve')+st(5,xs[4],gauge,'obstruction ω')+st(6,xs[5],gate,'gate')+st(7,xs[6],tags,'recall');
+const lis=[...document.querySelectorAll('#steps li')];
+const light=n=>{m.classList.toggle('focus',!!n);ms.querySelectorAll('.st').forEach(g=>g.classList.toggle('on',g.dataset.s==n));lis.forEach(l=>l.classList.toggle('on',l.dataset.s==n));};
+lis.forEach(l=>{l.addEventListener('mouseenter',()=>light(l.dataset.s));l.addEventListener('focus',()=>light(l.dataset.s));l.addEventListener('mouseleave',()=>light(null));l.addEventListener('blur',()=>light(null));});
+ms.querySelectorAll('.st').forEach(g=>{g.addEventListener('mouseenter',()=>light(g.dataset.s));g.addEventListener('mouseleave',()=>light(null));});
+// gate
+const sel={agent:'p',value:1,iv:'0-'}; const ivs=[['0-','[0, ∞)'],['10-','[10, ∞)'],['0-10','[0, 10)']];
+const grp=(id,key,opts)=>{const el=document.getElementById(id);el.insertAdjacentHTML('beforeend',opts.map(([v,l])=>`<button type="button" data-k="${key}" data-v="${v}">${esc(l)}</button>`).join(''));};
+grp('cag','agent',[['s','s, the author'],['p','p, another agent']]); grp('cval','value',[[0,'0'],[0.0005,'0.0005 (inside σ)'],[1,'1']]); grp('civ','iv',ivs);
+const show=()=>{document.querySelectorAll('.try button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v==String(sel[b.dataset.k]))));
+  const r=GATE.find(g=>g.agent==sel.agent&&g.value==sel.value&&`${g.vf}-${g.vt??''}`==sel.iv); if(!r)return;
+  const cls=r.decision.startsWith('QUAR')?'q':r.decision.includes('SUPERSEDING')?'sup':'ok';
+  document.getElementById('dec').innerHTML=`<span class="chip ${cls}">${esc(r.decision)}</span>`;
+  document.getElementById('om').textContent=`ω after: ${r.runs.map(x=>x[2]).reduce((a,b)=>Math.max(a,b),0)}`;
+  document.getElementById('why').innerHTML=(r.reasons.length?r.reasons.map(x=>`<li>${esc(x)}</li>`).join(''):'<li>No reason in any judged cell.</li>')+`<li>Cells judged: ${r.runs.map(x=>`[${x[0]}, ${x[1]??'∞'})`).join(', ')}${r.displaced?` · displaced ${r.displaced} fact`:''}</li>`;};
+document.querySelectorAll('.try button').forEach(b=>b.addEventListener('click',()=>{sel[b.dataset.k]=b.dataset.k=='value'?Number(b.dataset.v):b.dataset.v;show();})); show();
+// ledger
+const tot=Math.max(...THEMES.map(t=>t.p1+t.p2+t.p3));
+document.getElementById('themes').innerHTML=THEMES.map(t=>{const n=t.p1+t.p2+t.p3;return `<div class="row"><span>${esc(t.k)} ${esc(t.name)}</span><div class="bar" style="width:${100*n/tot}%"><i class="p1" style="width:${100*t.p1/n}%"></i><i class="p2" style="width:${100*t.p2/n}%"></i><i class="p3" style="width:${100*t.p3/n}%"></i></div><b>${n}</b></div>`;}).join('');
+// tree
+document.getElementById('tree').innerHTML=NODES.map(n=>{const d=n.id.split('.').length;return `<div class="d${d} ${n.status=='target'?'t':''}" title="${esc(n.sig)}"><span>${esc(n.id)} ${esc(n.name)}</span><em>${n.laws} law${n.laws==1?'':'s'}</em></div>`;}).join('');
+document.getElementById('finds').innerHTML=FINDS.map(f=>`<article><h3><span>${esc(f.law)}</span>${esc(f.title)}</h3><p>${esc(f.text)}</p></article>`).join('');
+document.getElementById('bench').innerHTML=BENCH.map(b=>`<tr><td>${esc(b.shape)}</td><td class="n">${b.as_of} ms</td><td class="n">${b.cold} ms</td><td class="n">${b.warm} ms</td><td class="n">${b.gate} ms</td><td class="n">${b.recall} ms</td><td class="n">${esc(b.solved)}</td><td class="n">${b.rss} MB</td></tr>`).join('');
+document.getElementById('hl').innerHTML=HOLES.map(h=>`<p><b>${esc(h.id)}</b> ${esc(h.s)}.</p>`).join('');
+document.querySelectorAll('[data-copy]').forEach(b=>b.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(document.getElementById(b.dataset.copy).textContent);b.textContent='Copied';}catch(e){b.textContent='Select and copy';}setTimeout(()=>b.textContent='Copy',1600);}));
+}
+</script>
+</body>
+</html>

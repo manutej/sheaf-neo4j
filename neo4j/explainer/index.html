@@ -35,12 +35,12 @@ button:hover{border-color:var(--ink)}button:focus-visible{outline:2px solid var(
 </style>
 <section class="band hero"><div class="wrap">
   <h1>Neo4j can store your agent's context. Sheaf Graph checks that it holds together.</h1>
-  <p class="lede">A coherence and composition layer for Neo4j context graphs, built on sheaf-core. Each relationship type declares which facts must agree across it. The layer finds where they don't, fills what's missing from its neighbours, refuses agent writes that would break agreement, and composes graph-shaped skills by a typed law. It replaces Neo4j's confidence thresholds (grounding ≥ 0.9) with checks that hold or fail.</p>
+  <p class="lede">A coherence and composition layer for Neo4j context graphs, built on sheaf-core. Each relationship type declares which facts must agree across it. The layer finds where they don't, fills what's missing from its neighbours, refuses agent writes that would break agreement, and composes graph-shaped skills by a typed law. Where Neo4j's skill pipeline gates on scores (grounding ≥ 0.9), every finding here is computed from the graph itself and names the facts that disagree.</p>
   <div class="stats">
     <div class="stat"><b class="r">4 of 4</b><span>planted conflicts found, no false flags</span></div>
     <div class="stat"><b>346,840</b><span>associativity cases checked exhaustively</span></div>
     <div class="stat"><b>13,340</b><span>compositions run through sheaf-core (bridge law)</span></div>
-    <div class="stat"><b>29 / 29</b><span>law tests green; core 70 / 70, untouched</span></div>
+    <div class="stat"><b>49 / 49</b><span>law and regression tests green; core 70 / 70, untouched</span></div>
   </div>
 </div></section>
 
@@ -103,7 +103,7 @@ button:hover{border-color:var(--ink)}button:focus-visible{outline:2px solid var(
 </style>
 <section class="band" id="laws"><div class="wrap">
   <h2>What is established, and how</h2>
-  <p>The spec is a law ontology rather than a flat list: global laws, interface laws on every edge, and local laws per element, decomposed operadically to depth 3. <span class="tier x">X</span> means exhaustive over a stated bounded domain. <span class="tier">S</span> means seeded samples, <span class="tier">R</span> a named test, and <span class="tier">C</span> inherited from sheaf-core. Bend and Haskell proofs are targets for the Mac, because neither could run in the build workspace.</p>
+  <p>An independent agent that did not write the code reviewed it and found 7 serious defects. One was that writing <code>"0.75"</code> instead of <code>0.75</code> slipped past the gate; another was a comment-injection path. All are fixed, each with a regression test. The spec is a law ontology rather than a flat list: global laws, interface laws on every edge, and local laws per element, decomposed operadically to depth 3. <span class="tier x">X</span> means exhaustive over a stated bounded domain. <span class="tier">S</span> means seeded samples, <span class="tier">R</span> a named test, and <span class="tier">C</span> inherited from sheaf-core. Bend and Haskell proofs are targets for the Mac, because neither could run in the build workspace.</p>
   <div class="scroll"><table class="ledger stack" id="ledger"><thead><tr><th>Law</th><th>Statement</th><th>Tier</th><th>Cases</th></tr></thead><tbody></tbody></table></div>
 </div></section>
 
@@ -253,11 +253,13 @@ const L=[["C3 grouping invariance","Coordinate-split complex equals the node-gro
  ["O4 unit","Substituting the unit box changes nothing, up to renaming","X","every skill × hole"],
  ["O5 associativity","(f ∘ₕ g) ∘ₕ/ₖ k′ = f ∘ₕ (g ∘ₖ k′)","X","346,840"],
  ["O6 interchange","Distinct holes can be filled in either order","X","90,828"],
- ["K2 bridge","sheaf(f ∘ₕ g) has the H⁰/H¹ of sheaf(f) and sheaf(g) glued at h, checked through sheaf-core","X","13,340"],
- ["G2/G3 soundness","Flags equal a direct oracle (no core call) on raw properties; consistent graphs have none","R + S","loan + 256"],
- ["F3/F6 fill","Unique ⇔ relative H⁰ = 0; ungrounded values are marked, never presented as inferences","C + R","h0_rel = 1 ✓"],
+ ["K2 bridge","sheaf(f ∘ₕ g) has the H⁰/H¹ of sheaf(f) and sheaf(g) glued at h. Today a counting identity: steps carry no maps yet, so H¹ = 0 on both sides","X","13,340"],
+ ["G5 composition","Faithful runs of f and g that agree on the interface glue to a faithful run of the composite","R","glued runs"],
+ ["G2/G3 soundness","Flags match an oracle that reads the raw JSONL with no product code; consistent graphs have none","R + S","23 rels + 256"],
+ ["F3/F6 fill","Uniqueness follows cycle-gain holonomy; ungrounded values are marked, never presented as inferences","C + R","h0_rel ✓"],
+ ["L6 / L7 no dilution","A contradiction spread across many missing values is still named; coherent requires zero energy","R","1,200-node path"],
  ["F4 maximum principle","With equal gains, filled values lie within the recorded range","S","256 graphs"],
- ["Γ1–Γ3 gate","An empty delta is admitted; a new or worsened observed conflict touching the delta is rejected and named","R","3 deltas"],
+ ["Γ1–Γ3 gate","An empty delta is admitted. A new or worsened conflict, a re-pointed relationship or an unreadable value in the delta is rejected and named","R","6 deltas"],
  ["D1–D3 drift","Drift is located on exactly the wires whose recorded ends differ; unrecorded ports are filled","R","2 runs"],
  ["E1/E3 emit","No injection (quoted keys, literal strings); never DELETE / DETACH / REMOVE / DROP","R","hostile inputs"],
  ["G1 determinism","Byte-identical report on rerun (same host)","R","sha256"]];

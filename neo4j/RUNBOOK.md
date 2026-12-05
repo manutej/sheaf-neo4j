@@ -9,7 +9,7 @@ itself never opens a network connection (G4).
 ```sh
 cd sheaf-products/rust/sheaf-graph
 cargo build --release            # links ../../../sheaf-core/crates/sheaf-cli (core read-only)
-cargo test --release             # 29 law tests: ~20 s
+cargo test --release             # 49 law + regression tests: ~20 s
 alias sg=$PWD/target/release/sheaf-graph
 ```
 
@@ -35,7 +35,8 @@ curl -s -u neo4j:$PW -H 'Content-Type: application/json' \
   http://localhost:7474/db/neo4j/query/v2 | jq -c '.data.values[][0]' > /tmp/graph.jsonl
 
 sg audit /tmp/graph.jsonl ../../neo4j/fixtures/loan/schema.json --out /tmp/audit --run loan-live-1
-# expect: conflicts: 4 conflicts (4 observed), 4 fills, energy 0.667700   (exit 2 = conflicts found)
+# expect: conflicts: 4 conflicts (4 observed), 4 fills, energy 0.667700
+# exit codes: 0 coherent · 2 anything else (conflicts, inferred-only, ill-typed values) · 3 invalid input · 1 usage
 
 docker exec -i sg-neo4j cypher-shell -u neo4j -p $PW < /tmp/audit/writeback.cypher
 ```
@@ -74,7 +75,7 @@ A run file maps port ends to recorded values: `src:<step>.<port>` (what a step e
 step consumed), `$in` / `$out` for the skill interface. From `neo4j-agent-memory` traces, one `:ReasoningStep` with
 `step`, `port`, `role` ('in'|'out') and `value` properties maps to one entry (role 'out' → `src:`, 'in' → `tgt:`).
 
-## 6. Enterprise / Aura only
+## 6. Enterprise / Aura only (numeric coordinates get `IS :: INTEGER | FLOAT`; verify your version accepts type unions)
 
 ```sh
 sg constraints ../../neo4j/fixtures/loan/schema.json | docker exec -i sg-neo4j cypher-shell -u neo4j -p $PW

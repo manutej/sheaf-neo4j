@@ -23,7 +23,9 @@ sheaf-chrono overlay log.jsonl schema.json --sweep --out overlay.json --cypher o
 2. Explain `overlay.json` (F5, `sheaf-overlay/v1`): `instants` are the slider positions; each
    `frames[i]` has the as-of `graph` and the `audit` embedded verbatim; `claims` lists every claim
    with subject, attr, vf, vt — quarantined claims included.
-3. `out.html` opens offline; point the user to the numbered steps on the left rail (blocks,
+3. Before describing the viewer or Cypher, open the generated files and describe what is
+   actually there; the points below are the frozen design, not a guarantee.
+   `out.html` opens offline; point the user to the numbered steps on the left rail (blocks,
    conflicts, witness pair, contests, quarantined, fills) and the valid-time slider.
 4. `out.cypher` writes only `Sheaf*` labels, `SHEAF_*` relationships and `sheaf_*` properties with
    MERGE; tell the user to run it in their own Neo4j session after reviewing it.

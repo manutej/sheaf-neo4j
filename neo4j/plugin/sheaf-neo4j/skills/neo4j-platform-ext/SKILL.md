@@ -10,7 +10,7 @@ Docs engine for the platform, extension points and research frontier. Instantiat
 `references/research/04-platform.atoms.jsonl`, `05-extensibility.atoms.jsonl`,
 `06-frontier.atoms.jsonl`.
 
-None of these three files carries `verified: "V"` (values are c7, web, memory or null), so every
+None of these three files carries `verified: "V"` (values are c7…, web…, memory… or missing), so every
 citation from this skill is unverified.
 
 ## When to use

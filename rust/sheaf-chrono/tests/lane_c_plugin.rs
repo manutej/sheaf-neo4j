@@ -237,6 +237,20 @@ fn law_c_skill_wellformed() {
             assert!(!text.contains(bad), "{name}: references outside the plugin ({bad})");
         }
     }
+    // the plugin's own text (everything except the byte-identical research mirror) names no outside path
+    let own = [
+        plugin().join(".claude-plugin/plugin.json"),
+        plugin().join("references/ATOMS-INDEX.md"),
+        plugin().join("references/cli.md"),
+        plugin().join("method/META-PROMPT.md"),
+        plugin().join("method/CRAFT.md"),
+    ];
+    for p in &own {
+        let t = read(p);
+        for bad in ["../", "/home/", "neo4j/RESEARCH", "neo4j/fixtures", "rust/sheaf"] {
+            assert!(!t.contains(bad), "{}: references outside the plugin ({bad})", p.display());
+        }
+    }
     for f in ["META-PROMPT.md", "CRAFT.md", "REVIEW.md"] {
         assert!(plugin().join("method").join(f).is_file(), "method/{f} missing");
     }

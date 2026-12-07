@@ -1,6 +1,6 @@
 # sheaf-chrono CLI — frozen reference
 
-## USAGE (verbatim from `rust/sheaf-chrono/src/main.rs`)
+## USAGE (verbatim from the USAGE constant in the sheaf-chrono source, main.rs)
 
 ```text
 sheaf-chrono — bitemporal, parallel memory core

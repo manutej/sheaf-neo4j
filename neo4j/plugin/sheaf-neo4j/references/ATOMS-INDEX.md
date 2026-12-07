@@ -1,6 +1,6 @@
 # ATOMS-INDEX — area → atom ids → one line
 
-Generated from `research/*.atoms.jsonl` (byte-identical mirror of the repo's `neo4j/RESEARCH/`). Cite as `atom:<id>` plus the atom's `url`.
+Generated from `research/*.atoms.jsonl` (a byte-identical mirror of the research corpus the plugin was built from). Cite as `atom:<id>` plus the atom's `url`.
 
 Verification rule: only `"verified":"V"` counts as verified. Any other value — `S`, `web`, `memory`, `search`, `c7…`, or missing (shown `-`) — is **unverified** and must be labelled so wherever it is cited.
 

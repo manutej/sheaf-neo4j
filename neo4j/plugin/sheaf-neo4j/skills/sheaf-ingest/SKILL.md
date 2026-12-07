@@ -44,6 +44,11 @@ extractor = your model name; confidence in [0,1]. No prose, only lines.
 sheaf-chrono ingest triples triples.jsonl mapping.json schema.json --doc memo.txt --agent A --vf V --out delta.jsonl --rejects r.jsonl
 ```
 
+Offsets: never count characters by eye. Copy the quote verbatim, then compute `start` by a
+mechanical search for that exact string in the document (counting Unicode characters, not bytes)
+and `end = start + length of quote`; if the quote occurs more than once, use the occurrence the
+claim comes from, and if it cannot be found exactly, drop the triple.
+
 A triple whose `quote` differs from the document at its span, or whose `p` is not in
 `mapping.predicates`, is rejected with a reason. Accepted facts carry
 `text:<doc>#char=<start>-<end>;sha=<12 hex>` as their source.

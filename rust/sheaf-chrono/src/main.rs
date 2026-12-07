@@ -13,7 +13,21 @@ const USAGE: &str = "sheaf-chrono — bitemporal, parallel memory core
   commit  <log.jsonl> <delta.jsonl> <schema.json> --wall W [--agent A --vf V]   gate + CAS append under a lock file
           a delta is fact lines, or graph lines (Neo4j export / CDC: type node or relationship) attributed to --agent
   recall  <log.jsonl> <schema.json> <subject> <attr> --v V
+  overlay <log.jsonl> <schema.json> [--v V | --sweep] --out overlay.json [--cypher out.cypher] [--html out.html]
+  ingest  table   <data.csv|data.json> <mapping.json> <schema.json> --agent A --vf V --out delta.jsonl [--rejects r.jsonl]
+  ingest  triples <triples.jsonl> <mapping.json> <schema.json> --doc <text> --agent A --vf V --out delta.jsonl [--rejects r.jsonl]
   spec-check <spec.json> <ledger.jsonl> <tests-dir> <sheaf-core-dir>";
+
+/// Print a lane module's result and exit with its code.
+fn finish(r: Result<(i32, String), (i32, String)>) -> ! {
+    match r {
+        Ok((c, out)) => {
+            print!("{out}");
+            std::process::exit(c)
+        }
+        Err((c, err)) => die(c, &err),
+    }
+}
 
 fn die(c: i32, m: &str) -> ! {
     eprintln!("{m}");
@@ -264,6 +278,8 @@ fn main() {
             .unwrap_or_else(|e| die(3, &e.join("\n")));
             print!("{}", json(&r));
         }
+        "overlay" => finish(sheaf_chrono::overlay::cli(rest)),
+        "ingest" => finish(sheaf_chrono::ingest::cli(rest)),
         "spec-check" => {
             if p.len() != 4 {
                 die(1, USAGE)

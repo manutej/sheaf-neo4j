@@ -11,6 +11,8 @@ pub mod audit;
 pub mod engine;
 pub mod fact;
 pub mod gate;
+pub mod ingest;
+pub mod overlay;
 pub mod recall;
 pub mod spec;
 pub mod view;

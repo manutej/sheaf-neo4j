@@ -57,6 +57,10 @@ pub struct Run {
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Certificate {
+    /// sha256 of the body, set by `gate` only: a certificate cannot be built outside this crate (private field), and a
+    /// changed public field breaks the seal, so `commit` refuses it (HOLE-API, sealed)
+    #[serde(skip)]
+    seal: String,
     pub format: &'static str,
     pub engine: &'static str,
     pub basis: Option<Stamp>,
@@ -670,7 +674,7 @@ pub fn gate(
         .filter(|k| !judged_keys.contains(*k))
         .cloned()
         .collect();
-    Ok(Certificate {
+    let mut cert = Certificate {
         format: FORMAT,
         engine: ENGINE_VERSION,
         basis: basis.clone(),
@@ -691,7 +695,10 @@ pub fn gate(
         held: held_ids.into_iter().collect(),
         region: cas_region.into_iter().collect(),
         work,
-    })
+        seal: String::new(),
+    };
+    cert.seal = sheaf_graph::sha256_hex(cert.body().as_bytes());
+    Ok(cert)
 }
 
 /// The printed decision (GAMMA-COVER).
@@ -723,12 +730,35 @@ pub fn decision(c: &Certificate) -> String {
 /// Compare-and-swap commit (GAMMA-CAS). Appends iff the delta digest matches, the prefix at the basis is unchanged,
 /// and no fact stamped after the basis has its subject (or, for @rel, an endpoint) in the certified region.
 /// A QUARANTINE appends the facts with quarantined = true (GAMMA-QUAR).
+/// `commit`, also bound to the schema the certificate was judged under (a certificate never crosses schemas).
+pub fn commit_bound(
+    log: &mut Log,
+    delta: Vec<Fact>,
+    cert: &Certificate,
+    schema_text: &str,
+    wall: i64,
+) -> Result<Vec<String>, String> {
+    let sha = sheaf_graph::sha256_hex(schema_text.as_bytes());
+    if sha != cert.schema_sha256 {
+        return Err(format!(
+            "SchemaMismatch: certificate judged under schema {}, commit under {}",
+            cert.schema_sha256, sha
+        ));
+    }
+    commit(log, delta, cert, wall)
+}
+
 pub fn commit(
     log: &mut Log,
     delta: Vec<Fact>,
     cert: &Certificate,
     wall: i64,
 ) -> Result<Vec<String>, String> {
+    if cert.seal != sheaf_graph::sha256_hex(cert.body().as_bytes()) {
+        return Err(
+            "Forged: this certificate was not produced by gate, or was edited after it".into(),
+        );
+    }
     if delta_digest(&delta) != cert.delta_digest {
         return Err("certificate is for a different delta".into());
     }
@@ -756,3 +786,10 @@ pub fn commit(
     log.append(delta, wall, cert.verdict == Verdict::Quarantine)
         .map_err(|e| e.join("; "))
 }
+
+/// A certificate cannot be written by hand outside this crate:
+/// ```compile_fail
+/// let c = sheaf_chrono::gate::Certificate { seal: String::new(), ..todo!() };
+/// ```
+#[allow(dead_code)]
+fn _certificate_is_sealed() {}

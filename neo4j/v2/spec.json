@@ -2656,6 +2656,16 @@
     "FRONT-13",
     "ADV-18"
    ]
+  },
+  {
+   "id": "API-SEAL",
+   "level": "local",
+   "scope": "1.5.3",
+   "statement": "A certificate is produced only by gate: its seal (sha256 of the body, a private field) makes it unconstructible outside the crate and invalid after any edit, so commit refuses it (\"Forged\"); commit_bound refuses a certificate judged under another schema (\"SchemaMismatch\"); the CLI commits only through commit_bound.",
+   "tier": "R",
+   "test": "law_api_seal_certificate_is_unforgeable",
+   "witness": [],
+   "ledger": []
   }
  ],
  "holes": [
@@ -2811,7 +2821,7 @@
   },
   {
    "id": "HOLE-API",
-   "statement": "Log::append(.., quarantined) is public and bypasses the gate; Certificate fields are public, so a certificate can be built by hand; commit is not bound to a schema; the CLI lock is advisory (a crashed writer leaves it). The gate protects writers who go through it, not a process that links the crate and writes the log directly.",
+   "statement": "Log::append(.., quarantined) is still public, so code that links the crate can write the log without the gate; the CLI lock is advisory (a crashed writer leaves it). Certificates are sealed and schema-bound (API-SEAL). Next: a Store facade owning log, schema and cache, with append crate-private and an fsynced append-only file (neo4j/v2/lanes/ADVICE-product.md item 1).",
    "ledger": []
   }
  ],

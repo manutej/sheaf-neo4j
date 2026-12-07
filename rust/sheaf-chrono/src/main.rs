@@ -230,7 +230,8 @@ fn main() {
                 let mut log = Log::from_facts(facts(&p[0])).map_err(|e| (3, e))?;
                 let c =
                     gate::gate(&log, &d, &s, &st, &cache, wall).map_err(|e| (3, e.join("\n")))?;
-                let ids = gate::commit(&mut log, d.clone(), &c, wall).map_err(|e| (2, e))?;
+                let ids =
+                    gate::commit_bound(&mut log, d.clone(), &c, &st, wall).map_err(|e| (2, e))?;
                 save_log(&p[0], &log);
                 println!(
                     "{} · {} fact(s) appended{}",

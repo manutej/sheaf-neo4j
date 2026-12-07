@@ -1,0 +1,21 @@
+{
+  "format": "sheaf-mapping/v1",
+  "tables": [
+    { "file": "orgs.csv", "label": "Organization", "id": "id",
+      "props": { "name": { "col": "name", "type": "str" }, "annual_revenue": { "col": "annual_revenue", "type": "num" } },
+      "rels": [ { "type": "SUBMITTED", "end_label": "Application", "end_id": "application" } ] },
+    { "file": "orgs-contradict.csv", "label": "Organization", "id": "id",
+      "props": { "name": { "col": "name", "type": "str" }, "annual_revenue": { "col": "annual_revenue", "type": "num" } } },
+    { "file": "orgs-rejects.csv", "label": "Organization", "id": "id",
+      "props": { "name": { "col": "name", "type": "str" }, "annual_revenue": { "col": "annual_revenue", "type": "num" } } },
+    { "file": "applications.json", "label": "Application", "id": "id",
+      "props": { "amount": { "col": "amount", "type": "num" }, "stated_revenue": { "col": "stated_revenue", "type": "num" },
+                 "risk_score": { "col": "risk_score", "type": "num" } },
+      "rels": [ { "type": "ASSESSED_BY", "end_label": "RiskAssessment", "end_id": "assessment" } ] }
+  ],
+  "predicates": {
+    "annual_revenue": { "prop": "annual_revenue" },
+    "stated_revenue": { "prop": "stated_revenue" },
+    "submitted": { "rel": "SUBMITTED" }
+  }
+}

@@ -1,0 +1,3 @@
+{"s": "org-1", "s_label": "Organization", "p": "annual_revenue", "o": 480000, "span": {"doc": "memo.txt", "start": 23, "end": 78}, "quote": "Rosa's Bakery (org-1) reported annual revenue of 480000", "extractor": "claude-extract/v1", "confidence": 0.93}
+{"s": "org-1", "s_label": "Organization", "p": "submitted", "o": "app-1", "o_label": "Application", "span": {"doc": "memo.txt", "start": 88, "end": 126}, "quote": "The bakery submitted application app-1", "extractor": "claude-extract/v1", "confidence": 0.88}
+{"s": "org-4", "s_label": "Organization", "p": "annual_revenue", "o": 350000, "span": {"doc": "memo.txt", "start": 145, "end": 191}, "quote": "Lumen Cafe (org-4) said its revenue was 350000", "extractor": "claude-extract/v1", "confidence": 0.9}

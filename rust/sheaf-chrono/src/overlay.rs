@@ -1,7 +1,7 @@
 //! overlay: the sheaf overlay bundle (sheaf-overlay/v1), viewer and Cypher writeback. Lane A owns this module
 //! (neo4j/v2/lanes/LANES.md, contract F1–F6).
 //! - bundle  : per valid instant, the Accepted as-of graph and its audit embedded verbatim (AuditV2), plus every
-//!             quarantined or contested claim from the Claims view with its fact id, agent, source and validity.
+//!   quarantined or contested claim from the Claims view with its fact id, agent, source and validity.
 //! - viewer  : the bundle injected into `neo4j/viewer/template.html` at the `/*__OVERLAY__*/` marker (one offline file).
 //! - cypher  : MERGE-only writeback of one frame as `Sheaf*` structure; the first statement removes the previous run.
 //!   Every identifier passes `checked_ident`, every value `lit`/`lit_str`; user text is never spliced into a clause.

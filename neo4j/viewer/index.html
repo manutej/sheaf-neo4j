@@ -59,7 +59,7 @@ function layout(nodes) {
   const by = {}; for (const n of nodes) (by[(n.labels[0] || "?")] ||= []).push(n);
   const cols = Object.keys(by).sort(), pos = {};
   cols.forEach((l, i) => { const xs = by[l].sort((a, b) => a.id < b.id ? -1 : 1);
-    xs.forEach((n, j) => { pos[n.id] = { x: 60 + i * (780 / Math.max(1, cols.length - 1 || 1)), y: 40 + j * (560 / Math.max(1, xs.length)) }; }); });
+    xs.forEach((n, j) => { pos[n.id] = { x: 60 + i * (680 / Math.max(1, cols.length - 1 || 1)), y: 40 + j * (560 / Math.max(1, xs.length)) }; }); });
   return pos;
 }
 function card(title, rows) {
@@ -94,6 +94,11 @@ function draw(i) {
     r.onclick = () => card("Fill " + fl.coord, [{ node: fl.node, prop: fl.prop, decoded: fl.decoded, grounded: fl.grounded, unique: fl.unique, block: fl.block }]); }
   // 4 contests, 5 quarantined: claims valid at v (validity read from the bundle, not recomputed)
   const live = O.claims.filter(c => c.vf <= v && v < c.vt), seen = {};
+  // subjects held only by quarantined/contested claims are absent from the accepted graph: drawn as ghosts on the right
+  const ghosts = [...new Set(live.map(c => c.subject).filter(s => !pos[s]))].sort();
+  ghosts.forEach((s, j) => { pos[s] = { x: 860, y: 40 + j * (560 / Math.max(1, ghosts.length)) };
+    const g = el("g", { class: "node" }, svg); el("circle", { cx: 860, cy: pos[s].y, r: 9, style: "stroke:var(--quar);stroke-dasharray:3 2" }, g);
+    el("text", { x: 820, y: pos[s].y + 22 }, g).textContent = s + " (not accepted)"; });
   for (const c of live) { const p = pos[c.subject]; if (!p) continue; const k = seen[c.subject] = (seen[c.subject] || 0) + 1;
     const step = c.quarantined ? 5 : 4, b = el("rect", { class: "badge mark", "data-step": step, x: p.x - 6 + k * 12, y: p.y - 22, width: 10, height: 10, rx: 2, fill: c.quarantined ? "var(--quar)" : "var(--cont)" }, svg);
     b.onclick = () => card((c.quarantined ? "Quarantined" : "Contested") + " claim " + c.subject + "." + c.attr, [claimRow(c)]); }

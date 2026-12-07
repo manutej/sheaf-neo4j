@@ -51,12 +51,22 @@ fn atoms() -> BTreeMap<String, String> {
             let v: serde_json::Value = serde_json::from_str(l)
                 .unwrap_or_else(|e| panic!("{} line {}: {e}", p.display(), i + 1));
             let id = v["id"].as_str().expect("atom has id").to_string();
-            assert!(v["url"].as_str().is_some_and(|u| u.starts_with("http")), "atom {id} has no url");
+            assert!(
+                v["url"].as_str().is_some_and(|u| u.starts_with("http")),
+                "atom {id} has no url"
+            );
             let ver = v["verified"].as_str().unwrap_or("").to_string();
-            assert!(m.insert(id.clone(), ver).is_none(), "duplicate atom id {id}");
+            assert!(
+                m.insert(id.clone(), ver).is_none(),
+                "duplicate atom id {id}"
+            );
         }
     }
-    assert!(m.len() >= 400, "expected the full research mirror, found {} atoms", m.len());
+    assert!(
+        m.len() >= 400,
+        "expected the full research mirror, found {} atoms",
+        m.len()
+    );
     m
 }
 
@@ -101,7 +111,11 @@ fn law_c_citations_resolve() {
             }
         }
         if NEO4J_SKILLS.contains(&name.as_str()) {
-            assert!(distinct.len() >= 3, "{name} cites {} atoms (< 3)", distinct.len());
+            assert!(
+                distinct.len() >= 3,
+                "{name} cites {} atoms (< 3)",
+                distinct.len()
+            );
         }
     }
 }
@@ -131,7 +145,16 @@ fn usage() -> BTreeMap<String, BTreeSet<String>> {
             .collect();
         m.insert(verb, flags);
     }
-    for v in ["import", "audit", "gate", "commit", "recall", "overlay", "ingest table", "ingest triples"] {
+    for v in [
+        "import",
+        "audit",
+        "gate",
+        "commit",
+        "recall",
+        "overlay",
+        "ingest table",
+        "ingest triples",
+    ] {
         assert!(m.contains_key(v), "USAGE lacks verb {v}");
     }
     m
@@ -144,7 +167,10 @@ fn law_c_cli_matches_usage() {
     let start = MAIN_RS.find("const USAGE: &str = \"").unwrap() + 21;
     let body = &MAIN_RS[start..];
     let body = &body[..body.find("\";").unwrap()];
-    assert!(read(&plugin().join("references/cli.md")).contains(body), "cli.md USAGE is not verbatim");
+    assert!(
+        read(&plugin().join("references/cli.md")).contains(body),
+        "cli.md USAGE is not verbatim"
+    );
     let mut total = 0;
     for (name, dir) in skill_dirs() {
         let text = read(&dir.join("SKILL.md"));
@@ -168,7 +194,11 @@ fn law_c_cli_matches_usage() {
                 .get(&verb)
                 .unwrap_or_else(|| panic!("{name}:{}: verb {verb:?} not in USAGE", n + 1));
             for f in toks.iter().filter(|x| x.starts_with("--")) {
-                assert!(allowed.contains(*f), "{name}:{}: flag {f} not in USAGE for {verb}", n + 1);
+                assert!(
+                    allowed.contains(*f),
+                    "{name}:{}: flag {f} not in USAGE for {verb}",
+                    n + 1
+                );
             }
             here += 1;
         }
@@ -183,7 +213,10 @@ fn law_c_cli_matches_usage() {
 
 fn sha(p: &Path) -> String {
     let b = fs::read(p).unwrap_or_else(|e| panic!("{}: {e}", p.display()));
-    Sha256::digest(&b).iter().map(|x| format!("{x:02x}")).collect()
+    Sha256::digest(&b)
+        .iter()
+        .map(|x| format!("{x:02x}"))
+        .collect()
 }
 fn names(d: &Path) -> BTreeSet<String> {
     fs::read_dir(d)
@@ -200,20 +233,33 @@ fn law_c_atoms_mirror_research() {
     let dst = plugin().join("references/research");
     let (a, b) = (names(&src), names(&dst));
     assert_eq!(a, b, "mirror file set differs from RESEARCH");
-    assert!(a.len() >= 12, "expected 6 atom files + 6 notes, found {}", a.len());
+    assert!(
+        a.len() >= 12,
+        "expected 6 atom files + 6 notes, found {}",
+        a.len()
+    );
     for f in &a {
-        assert_eq!(sha(&src.join(f)), sha(&dst.join(f)), "{f} is not byte-identical");
+        assert_eq!(
+            sha(&src.join(f)),
+            sha(&dst.join(f)),
+            "{f} is not byte-identical"
+        );
     }
 }
 
 #[test]
 fn law_c_skill_wellformed() {
     let manifest: serde_json::Value =
-        serde_json::from_str(&read(&plugin().join(".claude-plugin/plugin.json"))).expect("manifest is JSON");
+        serde_json::from_str(&read(&plugin().join(".claude-plugin/plugin.json")))
+            .expect("manifest is JSON");
     assert_eq!(manifest["name"], "sheaf-neo4j");
     let dirs = skill_dirs();
     let got: BTreeSet<&str> = dirs.iter().map(|(n, _)| n.as_str()).collect();
-    let want: BTreeSet<&str> = NEO4J_SKILLS.iter().chain(CLI_SKILLS.iter()).copied().collect();
+    let want: BTreeSet<&str> = NEO4J_SKILLS
+        .iter()
+        .chain(CLI_SKILLS.iter())
+        .copied()
+        .collect();
     assert_eq!(got, want, "skill set");
     for (name, dir) in &dirs {
         let text = read(&dir.join("SKILL.md"));
@@ -223,21 +269,46 @@ fn law_c_skill_wellformed() {
         let field = |k: &str| {
             front
                 .iter()
-                .find_map(|l| l.strip_prefix(&format!("{k}:")).map(|v| v.trim().to_string()))
+                .find_map(|l| {
+                    l.strip_prefix(&format!("{k}:"))
+                        .map(|v| v.trim().to_string())
+                })
                 .unwrap_or_else(|| panic!("{name}: frontmatter lacks {k}"))
         };
         assert_eq!(field("name"), *name, "name != dir");
         let d = field("description");
-        assert!(d.contains("Use when"), "{name}: description does not say when to use it");
+        assert!(
+            d.contains("Use when"),
+            "{name}: description does not say when to use it"
+        );
         let body: Vec<&str> = it.collect();
-        assert!(body.len() <= 85, "{name}: body is {} lines (> ~80)", body.len());
-        assert!(body.iter().any(|l| l.trim() == "## Refusal"), "{name}: no Refusal section");
-        // self-contained: no path that leaves the plugin
-        for bad in ["../", "/home/", "neo4j/RESEARCH", "neo4j/fixtures"] {
-            assert!(!text.contains(bad), "{name}: references outside the plugin ({bad})");
-        }
+        assert!(
+            body.len() <= 85,
+            "{name}: body is {} lines (> ~80)",
+            body.len()
+        );
+        assert!(
+            body.iter().any(|l| l.trim() == "## Refusal"),
+            "{name}: no Refusal section"
+        );
     }
-    // the plugin's own text (everything except the byte-identical research mirror) names no outside path
+    for f in ["META-PROMPT.md", "CRAFT.md", "REVIEW.md"] {
+        assert!(
+            plugin().join("method").join(f).is_file(),
+            "method/{f} missing"
+        );
+    }
+    for f in ["ATOMS-INDEX.md", "cli.md"] {
+        assert!(
+            plugin().join("references").join(f).is_file(),
+            "references/{f} missing"
+        );
+    }
+}
+
+#[test]
+fn law_c_plugin_self_contained() {
+    // C: the plugin's own text (everything except the byte-identical research mirror) names no outside path
     let own = [
         plugin().join(".claude-plugin/plugin.json"),
         plugin().join("references/ATOMS-INDEX.md"),
@@ -247,14 +318,34 @@ fn law_c_skill_wellformed() {
     ];
     for p in &own {
         let t = read(p);
-        for bad in ["../", "/home/", "neo4j/RESEARCH", "neo4j/fixtures", "rust/sheaf"] {
-            assert!(!t.contains(bad), "{}: references outside the plugin ({bad})", p.display());
+        for bad in [
+            "../",
+            "/home/",
+            "neo4j/RESEARCH",
+            "neo4j/fixtures",
+            "rust/sheaf",
+        ] {
+            assert!(
+                !t.contains(bad),
+                "{}: references outside the plugin ({bad})",
+                p.display()
+            );
         }
     }
-    for f in ["META-PROMPT.md", "CRAFT.md", "REVIEW.md"] {
-        assert!(plugin().join("method").join(f).is_file(), "method/{f} missing");
-    }
-    for f in ["ATOMS-INDEX.md", "cli.md"] {
-        assert!(plugin().join("references").join(f).is_file(), "references/{f} missing");
+    // ...and every skill names only paths inside the plugin
+    for (name, dir) in skill_dirs() {
+        let text = read(&dir.join("SKILL.md"));
+        for bad in [
+            "../",
+            "/home/",
+            "neo4j/RESEARCH",
+            "neo4j/fixtures",
+            "rust/sheaf",
+        ] {
+            assert!(
+                !text.contains(bad),
+                "{name}: references outside the plugin ({bad})"
+            );
+        }
     }
 }

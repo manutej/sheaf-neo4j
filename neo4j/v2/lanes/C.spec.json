@@ -1,0 +1,84 @@
+{
+ "nodes": [
+  {
+   "id": "1.C",
+   "name": "plugin",
+   "signature": "Atoms × USAGE × F2–F6 → Plugin(manifest, references, skills×7, method)",
+   "parent": "1",
+   "status": "executed"
+  },
+  {
+   "id": "1.C.atoms",
+   "name": "atoms",
+   "signature": "RESEARCH/* → references/research/* (byte-identical) × ATOMS-INDEX × cli.md",
+   "parent": "1.C",
+   "status": "executed"
+  },
+  {
+   "id": "1.C.skills",
+   "name": "skills",
+   "signature": "Scaffold × Atoms × USAGE → SKILL.md×7 (4 docs engines citing atom:<id>, 3 CLI walkthroughs)",
+   "parent": "1.C",
+   "status": "executed"
+  },
+  {
+   "id": "1.C.method",
+   "name": "method",
+   "signature": "meta-prompting × meta-craft × meta-review → META-PROMPT × CRAFT × REVIEW",
+   "parent": "1.C",
+   "status": "executed"
+  }
+ ],
+ "laws": [
+  {
+   "id": "C-SELF",
+   "level": "local",
+   "scope": "1.C",
+   "statement": "Self-contained plugin. The plugin's own text (manifest, ATOMS-INDEX, cli.md, META-PROMPT, CRAFT and every SKILL.md; the byte-identical research mirror excepted) names no path outside the plugin directory (no '../', '/home/', 'neo4j/RESEARCH', 'neo4j/fixtures', 'rust/sheaf'); fixtures are reached through a variable the user sets.",
+   "tier": "R",
+   "test": "law_c_plugin_self_contained",
+   "witness": [],
+   "ledger": []
+  },
+  {
+   "id": "C-MIRROR",
+   "level": "local",
+   "scope": "1.C.atoms",
+   "statement": "Atoms mirror research. The file set of references/research/ equals that of neo4j/RESEARCH/ and the sha256 of each file equals its source's; the plugin never paraphrases an atom file.",
+   "tier": "R",
+   "test": "law_c_atoms_mirror_research",
+   "witness": [],
+   "ledger": []
+  },
+  {
+   "id": "C-CITE",
+   "level": "local",
+   "scope": "1.C.skills",
+   "statement": "Citations resolve. Every atom:<id> in any SKILL.md exists in references/research/*.atoms.jsonl (each atom has an http url); each of the four Neo4j docs skills cites ≥ 3 distinct atoms; every cited atom whose verified field is not exactly \"V\" (S, web, memory, search, c7…, or missing) sits on a line containing 'unverified'.",
+   "tier": "R",
+   "test": "law_c_citations_resolve",
+   "witness": [],
+   "ledger": []
+  },
+  {
+   "id": "C-USAGE",
+   "level": "local",
+   "scope": "1.C.skills",
+   "statement": "CLI matches USAGE. references/cli.md contains main.rs's USAGE block verbatim (read via include_str!), and every fenced 'sheaf-chrono <verb> …' line in any SKILL.md uses a USAGE verb (ingest with its table|triples sub-verb) and only flags USAGE lists for that verb; each CLI skill documents ≥ 1 command.",
+   "tier": "R",
+   "test": "law_c_cli_matches_usage",
+   "witness": [],
+   "ledger": []
+  },
+  {
+   "id": "C-WELLFORMED",
+   "level": "local",
+   "scope": "1.C.method",
+   "statement": "Skills are well formed. .claude-plugin/plugin.json parses as JSON with name sheaf-neo4j; skills/ holds exactly the seven named skills; each SKILL.md has frontmatter name (== directory name) and a description that says 'Use when', a '## Refusal' section and a body of ≤ ~80 lines; method/META-PROMPT.md, CRAFT.md, REVIEW.md and references/ATOMS-INDEX.md, cli.md exist.",
+   "tier": "R",
+   "test": "law_c_skill_wellformed",
+   "witness": [],
+   "ledger": []
+  }
+ ]
+}

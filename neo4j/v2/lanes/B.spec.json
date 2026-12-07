@@ -1,0 +1,25 @@
+{
+  "nodes": [
+    { "id": "1.B", "name": "ingest", "signature": "(Table | Triple*) × Mapping × Schema × Agent × V → Delta × Rejects × Report", "parent": "1", "status": "executed" },
+    { "id": "1.B.mapping", "name": "mapping", "signature": "Mapping × Schema → Violations (sheaf-mapping/v1, F4)", "parent": "1.B", "status": "executed" },
+    { "id": "1.B.table", "name": "table", "signature": "CSV | JSON | JSONL rows × Mapping × Schema → Fact* (source csv:/json:, F2)", "parent": "1.B", "status": "executed" },
+    { "id": "1.B.triples", "name": "triples", "signature": "sheaf-triple/v1* × Doc × Mapping × Schema → Fact* (source text:…;sha=, F2/F3)", "parent": "1.B", "status": "executed" }
+  ],
+  "laws": [
+    { "id": "B.gate-only", "level": "local", "scope": "1.B",
+      "statement": "Ingestion produces deltas only. src/ingest.rs contains no log write (no append, stage or commit call, no Log construction, no raw file open; asserted over the source text), and a delta enters the log only through gate: the loan-fixture row that contradicts org-1 annual_revenue 480000 yields QUARANTINE with a csv:…#row=2;col=annual_revenue source in the reason, while the clean rows, the application rows and the memo triples do not quarantine.",
+      "tier": "R", "test": "law_b_gate_only", "witness": [], "ledger": [] },
+    { "id": "B.deterministic-schema-closed", "level": "local", "scope": "1.B.mapping",
+      "statement": "Same inputs give a byte-identical delta and report (facts sorted by (subject, attr, source), deduplicated by content id, id/tx omitted per F1). A mapping naming a label outside the schema and not flagged unmodelled, a relation (type, from, to) outside the schema, or a schema coordinate prop neither mapped nor listed in absent is refused with exit 3 and writes nothing; unknown mapping fields fail to parse (deny_unknown_fields).",
+      "tier": "R", "test": "law_b_deterministic_schema_closed", "witness": [], "ledger": [] },
+    { "id": "B.rows-conserved", "level": "local", "scope": "1.B.table",
+      "statement": "rows_in == rows_emitted + rows_rejected; every reject carries a non-empty reason; a row emits all its facts or none (no row both contributes facts and is rejected). Rejection causes covered: uncoercible cell, wrong field count, a coordinate value the schema's encode refuses (dry run).",
+      "tier": "R", "test": "law_b_rows_conserved", "witness": [], "ledger": [] },
+    { "id": "B.source-resolves", "level": "local", "scope": "1.B.table",
+      "statement": "Every emitted fact's source parses under F2 (csv:<path>#row=<n>;col=<name> or json:<path>#<pointer>) and dereferences to the exact cell whose value produced it: the id cell for @labels, the end-id cell for @rel, the coerced cell for a property. RFC 4180 corners (escaped quotes, CRLF inside a quoted field) survive into the cited value.",
+      "tier": "R", "test": "law_b_source_resolves", "witness": [], "ledger": [] },
+    { "id": "B.span-exact", "level": "local", "scope": "1.B.triples",
+      "statement": "A triple is emitted only if doc[start..end] (char offsets) equals its quote and its predicate is in mapping.predicates; its facts carry source text:<doc>#char=<start>-<end>;sha=<first 12 hex of sha256(quote)>, which re-derives from the doc. Span mismatches and unmapped predicates are rejected with reasons plus extractor and confidence; the extractor never enters Fact (F2 is not extended).",
+      "tier": "R", "test": "law_b_source_resolves", "witness": [], "ledger": [] }
+  ]
+}

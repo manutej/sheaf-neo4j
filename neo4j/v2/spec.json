@@ -302,6 +302,90 @@
    "signature": "Certificate → DecisionRecord (hash-chained)",
    "parent": "1.10",
    "status": "target"
+  },
+  {
+   "id": "1.A",
+   "name": "overlay",
+   "signature": "Log × Schema × V* → Overlay (sheaf-overlay/v1) → {viewer html, Cypher}",
+   "parent": "1",
+   "status": "executed"
+  },
+  {
+   "id": "1.A.bundle",
+   "name": "overlay bundle",
+   "signature": "Log × Schema × V* → {instants, frames[v, graph, AuditV2], claims[Claim + subject, attr, vf, vt]}",
+   "parent": "1.A",
+   "status": "executed"
+  },
+  {
+   "id": "1.A.viewer",
+   "name": "overlay viewer",
+   "signature": "Overlay → single-file HTML (inline SVG/JS, valid-time slider, numbered steps, provenance card)",
+   "parent": "1.A",
+   "status": "executed"
+  },
+  {
+   "id": "1.A.neo4j",
+   "name": "overlay writeback",
+   "signature": "Overlay × V × run → Cypher (MERGE/SET only, Sheaf*/SHEAF_*/sheaf_* namespace)",
+   "parent": "1.A",
+   "status": "executed"
+  },
+  {
+   "id": "1.B",
+   "name": "ingest",
+   "signature": "(Table | Triple*) × Mapping × Schema × Agent × V → Delta × Rejects × Report",
+   "parent": "1",
+   "status": "executed"
+  },
+  {
+   "id": "1.B.mapping",
+   "name": "mapping",
+   "signature": "Mapping × Schema → Violations (sheaf-mapping/v1, F4)",
+   "parent": "1.B",
+   "status": "executed"
+  },
+  {
+   "id": "1.B.table",
+   "name": "table",
+   "signature": "CSV | JSON | JSONL rows × Mapping × Schema → Fact* (source csv:/json:, F2)",
+   "parent": "1.B",
+   "status": "executed"
+  },
+  {
+   "id": "1.B.triples",
+   "name": "triples",
+   "signature": "sheaf-triple/v1* × Doc × Mapping × Schema → Fact* (source text:…;sha=, F2/F3)",
+   "parent": "1.B",
+   "status": "executed"
+  },
+  {
+   "id": "1.C",
+   "name": "plugin",
+   "signature": "Atoms × USAGE × F2–F6 → Plugin(manifest, references, skills×7, method)",
+   "parent": "1",
+   "status": "executed"
+  },
+  {
+   "id": "1.C.atoms",
+   "name": "atoms",
+   "signature": "RESEARCH/* → references/research/* (byte-identical) × ATOMS-INDEX × cli.md",
+   "parent": "1.C",
+   "status": "executed"
+  },
+  {
+   "id": "1.C.skills",
+   "name": "skills",
+   "signature": "Scaffold × Atoms × USAGE → SKILL.md×7 (4 docs engines citing atom:<id>, 3 CLI walkthroughs)",
+   "parent": "1.C",
+   "status": "executed"
+  },
+  {
+   "id": "1.C.method",
+   "name": "method",
+   "signature": "meta-prompting × meta-craft × meta-review → META-PROMPT × CRAFT × REVIEW",
+   "parent": "1.C",
+   "status": "executed"
   }
  ],
  "edges": [
@@ -2664,6 +2748,199 @@
    "statement": "A certificate is produced only by gate: its seal (sha256 of the body, a private field) makes it unconstructible outside the crate and invalid after any edit, so commit refuses it (\"Forged\"); commit_bound refuses a certificate judged under another schema (\"SchemaMismatch\"); the CLI commits only through commit_bound.",
    "tier": "R",
    "test": "law_api_seal_certificate_is_unforgeable",
+   "witness": [],
+   "ledger": []
+  },
+  {
+   "id": "A-FAITHFUL",
+   "level": "local",
+   "scope": "1.A.bundle",
+   "statement": "Every frames[i].audit equals audit::audit(as_of(L, v, head, Accepted)) byte-for-byte (body()); every node and relationship of frames[i].graph is in that as_of graph and the counts agree; every quarantined fact of the log is a claim of the bundle (never dropped); the bundle is a deterministic function of (log, schema, instants). Domain: the loan demo log (import, delta-bad quarantined, delta-fix).",
+   "tier": "R",
+   "test": "law_a_overlay_faithful",
+   "witness": [],
+   "ledger": []
+  },
+  {
+   "id": "A-PROVENANCE",
+   "level": "local",
+   "scope": "1.A.bundle",
+   "statement": "Every conflict (with its witness pair), contest, fill and listed claim of the bundle resolves to at least one fact id present in the log with a non-empty agent and source.",
+   "tier": "R",
+   "test": "law_a_marks_have_provenance",
+   "witness": [],
+   "ledger": []
+  },
+  {
+   "id": "A-CYPHER",
+   "level": "local",
+   "scope": "1.A.neo4j",
+   "statement": "The writeback creates only labels and relationship types prefixed Sheaf / SHEAF_, sets only sheaf_* properties on domain nodes, contains no CREATE, opens with the DETACH DELETE of the previous overlay run, and cypher(o, v, r) == cypher(o, v, r); a hostile id (backtick, quote, newline) appears only as its lit_str literal, which parses back to itself; an instant without a frame is refused.",
+   "tier": "R",
+   "test": "law_a_cypher_namespaced_idempotent",
+   "witness": [],
+   "ledger": []
+  },
+  {
+   "id": "A-SLIDER",
+   "level": "local",
+   "scope": "1.A.viewer",
+   "statement": "instants is sorted, deduplicated and equals view::breakpoints capped at SWEEP_CAP (32); there is one frame per instant, in order; the generated viewer has the marker replaced and loads no external script.",
+   "tier": "R",
+   "test": "law_a_slider_total",
+   "witness": [],
+   "ledger": []
+  },
+  {
+   "id": "B.gate-only",
+   "level": "local",
+   "scope": "1.B",
+   "statement": "Ingestion produces deltas only. src/ingest.rs contains no log write (no append, stage or commit call, no Log construction, no raw file open; asserted over the source text), and a delta enters the log only through gate: the loan-fixture row that contradicts org-1 annual_revenue 480000 yields QUARANTINE with a csv:…#row=2;col=annual_revenue source in the reason, while the clean rows, the application rows and the memo triples do not quarantine.",
+   "tier": "R",
+   "test": "law_b_gate_only",
+   "witness": [],
+   "ledger": []
+  },
+  {
+   "id": "B.deterministic-schema-closed",
+   "level": "local",
+   "scope": "1.B.mapping",
+   "statement": "Same inputs give a byte-identical delta and report (facts sorted by (subject, attr, source), deduplicated by content id, id/tx omitted per F1). A mapping naming a label outside the schema and not flagged unmodelled, a relation (type, from, to) outside the schema, or a schema coordinate prop neither mapped nor listed in absent is refused with exit 3 and writes nothing; unknown mapping fields fail to parse (deny_unknown_fields).",
+   "tier": "R",
+   "test": "law_b_deterministic_schema_closed",
+   "witness": [],
+   "ledger": []
+  },
+  {
+   "id": "B.rows-conserved",
+   "level": "local",
+   "scope": "1.B.table",
+   "statement": "rows_in == rows_emitted + rows_rejected; every reject carries a non-empty reason; a row emits all its facts or none (no row both contributes facts and is rejected). Rejection causes covered: uncoercible cell, wrong field count, a coordinate value the schema's encode refuses (dry run).",
+   "tier": "R",
+   "test": "law_b_rows_conserved",
+   "witness": [],
+   "ledger": []
+  },
+  {
+   "id": "B.source-resolves",
+   "level": "local",
+   "scope": "1.B.table",
+   "statement": "Every emitted fact's source parses under F2 (csv:<path>#row=<n>;col=<name> or json:<path>#<pointer>) and dereferences to the exact cell whose value produced it: the id cell for @labels, the end-id cell for @rel, the coerced cell for a property. RFC 4180 corners (escaped quotes, CRLF inside a quoted field) survive into the cited value.",
+   "tier": "R",
+   "test": "law_b_source_resolves",
+   "witness": [],
+   "ledger": []
+  },
+  {
+   "id": "B.span-exact",
+   "level": "local",
+   "scope": "1.B.triples",
+   "statement": "A triple is emitted only if doc[start..end] (char offsets) equals its quote and its predicate is in mapping.predicates; its facts carry source text:<doc>#char=<start>-<end>;sha=<first 12 hex of sha256(quote)>, which re-derives from the doc. Span mismatches and unmapped predicates are rejected with reasons plus extractor and confidence; the extractor never enters Fact (F2 is not extended).",
+   "tier": "R",
+   "test": "law_b_source_resolves",
+   "witness": [],
+   "ledger": []
+  },
+  {
+   "id": "C-SELF",
+   "level": "local",
+   "scope": "1.C",
+   "statement": "Self-contained plugin. The plugin's own text (manifest, ATOMS-INDEX, cli.md, META-PROMPT, CRAFT and every SKILL.md; the byte-identical research mirror excepted) names no path outside the plugin directory (no '../', '/home/', 'neo4j/RESEARCH', 'neo4j/fixtures', 'rust/sheaf'); fixtures are reached through a variable the user sets.",
+   "tier": "R",
+   "test": "law_c_plugin_self_contained",
+   "witness": [],
+   "ledger": []
+  },
+  {
+   "id": "C-MIRROR",
+   "level": "local",
+   "scope": "1.C.atoms",
+   "statement": "Atoms mirror research. The file set of references/research/ equals that of neo4j/RESEARCH/ and the sha256 of each file equals its source's; the plugin never paraphrases an atom file.",
+   "tier": "R",
+   "test": "law_c_atoms_mirror_research",
+   "witness": [],
+   "ledger": []
+  },
+  {
+   "id": "C-CITE",
+   "level": "local",
+   "scope": "1.C.skills",
+   "statement": "Citations resolve. Every atom:<id> in any SKILL.md exists in references/research/*.atoms.jsonl (each atom has an http url); each of the four Neo4j docs skills cites ≥ 3 distinct atoms; every cited atom whose verified field is not exactly \"V\" (S, web, memory, search, c7…, or missing) sits on a line containing 'unverified'.",
+   "tier": "R",
+   "test": "law_c_citations_resolve",
+   "witness": [],
+   "ledger": []
+  },
+  {
+   "id": "C-USAGE",
+   "level": "local",
+   "scope": "1.C.skills",
+   "statement": "CLI matches USAGE. references/cli.md contains main.rs's USAGE block verbatim (read via include_str!), and every fenced 'sheaf-chrono <verb> …' line in any SKILL.md uses a USAGE verb (ingest with its table|triples sub-verb) and only flags USAGE lists for that verb; each CLI skill documents ≥ 1 command.",
+   "tier": "R",
+   "test": "law_c_cli_matches_usage",
+   "witness": [],
+   "ledger": []
+  },
+  {
+   "id": "C-WELLFORMED",
+   "level": "local",
+   "scope": "1.C.method",
+   "statement": "Skills are well formed. .claude-plugin/plugin.json parses as JSON with name sheaf-neo4j; skills/ holds exactly the seven named skills; each SKILL.md has frontmatter name (== directory name) and a description that says 'Use when', a '## Refusal' section and a body of ≤ ~80 lines; method/META-PROMPT.md, CRAFT.md, REVIEW.md and references/ATOMS-INDEX.md, cli.md exist.",
+   "tier": "R",
+   "test": "law_c_skill_wellformed",
+   "witness": [],
+   "ledger": []
+  },
+  {
+   "id": "G-PROVENANCE-TOTAL",
+   "level": "global",
+   "scope": "root",
+   "statement": "Every element a user can see or load traces to an origin: an overlay mark to fact id + agent + source, an ingested fact to an F2 source that dereferences to its cell or span, a skill claim to an atom id + url.",
+   "tier": "R",
+   "test": "law_a_marks_have_provenance",
+   "witness": [
+    "A-PROVENANCE",
+    "B.source-resolves",
+    "C-CITE"
+   ],
+   "ledger": []
+  },
+  {
+   "id": "G-GATE-ONLY-WRITER",
+   "level": "global",
+   "scope": "root",
+   "statement": "The log changes only through gate + commit: the overlay, ingestion and plugin lanes produce views, deltas and text, never log writes; quarantined claims stay visible and are never dropped.",
+   "tier": "R",
+   "test": "law_b_gate_only",
+   "witness": [
+    "B.gate-only",
+    "A-FAITHFUL",
+    "API-SEAL"
+   ],
+   "ledger": []
+  },
+  {
+   "id": "G-CONTRACTS-FROZEN",
+   "level": "global",
+   "scope": "root",
+   "statement": "The wire formats F1–F6 (neo4j/v2/lanes/LANES.md) are shared by every lane and derived artifacts are deterministic functions of (log, schema, inputs).",
+   "tier": "R",
+   "test": "law_c_cli_matches_usage",
+   "witness": [
+    "A-SLIDER",
+    "B.deterministic-schema-closed",
+    "C-USAGE",
+    "C-MIRROR"
+   ],
+   "ledger": []
+  },
+  {
+   "id": "A-ONE-BUNDLE",
+   "level": "local",
+   "scope": "1.A",
+   "statement": "The viewer and the Neo4j writeback render one overlay bundle (sheaf-overlay/v1): every frame embeds the Accepted audit verbatim and every mark resolves to log facts; neither surface recomputes the audit.",
+   "tier": "R",
+   "test": "law_a_overlay_faithful",
    "witness": [],
    "ledger": []
   }

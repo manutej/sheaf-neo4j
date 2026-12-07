@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>sheaf overlay viewer</title>
+<style>
+:root{--bg:#f7f5f0;--ink:#1d1d1f;--mute:#6b6b6b;--line:#cfcac0;--conf:#b3261e;--wit:#e8a317;--cont:#6a3fb5;--quar:#0b6e6e;--fill:#2f6db5;--hl:#ffd54a}
+*{box-sizing:border-box}body{margin:0;font:14px/1.45 system-ui,-apple-system,Segoe UI,sans-serif;background:var(--bg);color:var(--ink);display:grid;grid-template-columns:260px 1fr 300px;height:100vh}
+aside,section{padding:14px;overflow:auto}aside{border-right:1px solid var(--line)}#card{border-left:1px solid var(--line)}
+h1{font-size:15px;margin:0 0 10px}ol{list-style:none;padding:0;margin:0}
+ol li{display:flex;gap:10px;align-items:flex-start;padding:8px 6px;border-radius:6px;cursor:default}
+ol li b{flex:0 0 26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--ink);color:#fff;font-size:13px}
+ol li:hover,ol li.on{background:#ece7dc}ol li span small{display:block;color:var(--mute)}
+#time{display:flex;gap:10px;align-items:center;margin-bottom:8px}#time input{flex:1}
+svg{width:100%;height:calc(100vh - 80px);background:#fff;border:1px solid var(--line);border-radius:8px}
+.edge{stroke:#9a9488;stroke-width:1.2}.node circle{fill:#fff;stroke:#555;stroke-width:1.5}.node text{font-size:10px;fill:#333}
+.hull{fill:#2f6db511;stroke:#2f6db555;stroke-width:1}
+.conf{stroke:var(--conf);stroke-width:3}.wit circle{stroke:var(--wit);stroke-width:4}
+.badge{cursor:pointer}.mark{cursor:pointer}
+.fillm{fill:none;stroke:var(--fill);stroke-width:2;stroke-dasharray:4 3}
+.dim .mark,.dim .hull,.dim .conf,.dim .wit circle{opacity:.12}.dim .lit{opacity:1!important;filter:drop-shadow(0 0 4px var(--hl))}
+#card pre{white-space:pre-wrap;word-break:break-all;background:#fff;border:1px solid var(--line);padding:8px;border-radius:6px;font-size:12px}
+.err{color:var(--conf);font-weight:600}
+</style>
+</head>
+<body>
+<aside>
+<h1>Sheaf overlay</h1>
+<ol id="steps">
+<li data-step="1"><b>1</b><span>Blocks<small>hulls: nodes audited together</small></span></li>
+<li data-step="2"><b>2</b><span>Conflicts<small>red edges: blocks with ω² &gt; τ</small></span></li>
+<li data-step="3"><b>3</b><span>Witness pair<small>amber rings: the two values that disagree most</small></span></li>
+<li data-step="4"><b>4</b><span>Contests<small>violet badges: agents claim different values</small></span></li>
+<li data-step="5"><b>5</b><span>Quarantined<small>teal badges: kept, reported, not applied</small></span></li>
+<li data-step="6"><b>6</b><span>Fills<small>dashed rings: values the structure implies</small></span></li>
+</ol>
+<p id="verdict"></p>
+</aside>
+<section>
+<div id="time"><label for="v">valid time</label><input id="v" type="range" min="0" value="0" step="1"><output id="vout"></output></div>
+<svg id="g" viewBox="0 0 900 640" role="img" aria-label="overlay graph"></svg>
+</section>
+<section id="card"><h1>Provenance</h1><p>Click any mark.</p></section>
+<script type="application/json" id="overlay">/*__OVERLAY__*/</script>
+<script>
+"use strict";
+const NS = "http://www.w3.org/2000/svg";
+let O = null;
+try { O = JSON.parse(document.getElementById("overlay").textContent); } catch (e) {
+  document.getElementById("card").innerHTML = '<p class="err">No overlay injected. Generate with: sheaf-chrono overlay … --html index.html</p>';
+}
+const svg = document.getElementById("g"), slider = document.getElementById("v"), vout = document.getElementById("vout");
+const el = (t, a, p) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); if (p) p.appendChild(e); return e; };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const FOREVER = 9223372036854775807;
+// deterministic layout: nodes grouped by label in columns, sorted by id (no randomness, no physics)
+function layout(nodes) {
+  const by = {}; for (const n of nodes) (by[(n.labels[0] || "?")] ||= []).push(n);
+  const cols = Object.keys(by).sort(), pos = {};
+  cols.forEach((l, i) => { const xs = by[l].sort((a, b) => a.id < b.id ? -1 : 1);
+    xs.forEach((n, j) => { pos[n.id] = { x: 60 + i * (680 / Math.max(1, cols.length - 1 || 1)), y: 40 + j * (560 / Math.max(1, xs.length)) }; }); });
+  return pos;
+}
+function card(title, rows) {
+  document.getElementById("card").innerHTML = "<h1>" + esc(title) + "</h1>" + rows.map(r =>
+    "<pre>" + Object.entries(r).map(([k, v]) => esc(k) + ": " + esc(typeof v === "object" ? JSON.stringify(v) : v)).join("\n") + "</pre>").join("");
+}
+const claimRow = c => ({ fact: c.fact, agent: c.agent, source: c.source, value: c.value, vf: c.vf ?? "", vt: c.vt === undefined ? "" : (c.vt >= FOREVER ? "∞" : c.vt), quarantined: c.quarantined });
+function nodeOf(coord, pos) { let best = null; for (const id in pos) if (coord.startsWith(id + ".") && (!best || id.length > best.length)) best = id; return best; }
+function draw(i) {
+  const f = O.frames[i], a = f.audit, v = f.v; vout.textContent = "v = " + v;
+  document.getElementById("verdict").innerHTML = "verdict at v=" + esc(v) + ": <b>" + esc(a.verdict) + "</b><br>" + a.conflicts.length + " conflict(s), " + a.fills.length + " fill(s)";
+  svg.replaceChildren(); const pos = layout(f.graph.nodes);
+  // 1 blocks: hull = bounding box of a block's nodes
+  const members = {}; for (const [s, bs] of Object.entries(a.blocks_of_subject)) for (const b of bs) (members[b] ||= []).push(s);
+  for (const [b, ss] of Object.entries(members)) { const ps = ss.map(s => pos[s]).filter(Boolean); if (ps.length < 2) continue;
+    const xs = ps.map(p => p.x), ys = ps.map(p => p.y), st = a.blocks[b] ? a.blocks[b][2] : "";
+    const r = el("rect", { class: "hull mark", "data-step": 1, x: Math.min(...xs) - 18, y: Math.min(...ys) - 18, width: Math.max(...xs) - Math.min(...xs) + 36, height: Math.max(...ys) - Math.min(...ys) + 36, rx: 12 }, svg);
+    r.onclick = () => card("Block " + b.slice(0, 12), [{ block: b, status: st, omega: a.blocks[b] ? a.blocks[b][0] : "", members: ss.join(", ") }]); }
+  for (const r of f.graph.rels) { const p = pos[r.start], q = pos[r.end]; if (p && q) el("line", { class: "edge", x1: p.x, y1: p.y, x2: q.x, y2: q.y }, svg); }
+  // 2 conflicts and 3 witness pairs
+  const wit = new Set();
+  for (const c of a.conflicts) { if (!c.witness) continue; const [u, w] = c.witness, nu = nodeOf(u, pos), nw = nodeOf(w, pos); if (!nu || !nw) continue;
+    wit.add(nu); wit.add(nw);
+    const ln = el("line", { class: "conf mark", "data-step": 2, x1: pos[nu].x, y1: pos[nu].y, x2: pos[nw].x, y2: pos[nw].y }, svg);
+    ln.onclick = () => card("Conflict (ω " + c.omega.toFixed(3) + ")", [{ block: c.block, kind: c.kind, witness: u + " ↔ " + w, raw: c.witness_raw }].concat(c.claims.map(claimRow))); }
+  for (const n of f.graph.nodes) { const p = pos[n.id], g = el("g", { class: "node" + (wit.has(n.id) ? " wit mark" : ""), "data-step": wit.has(n.id) ? 3 : "" }, svg);
+    el("circle", { cx: p.x, cy: p.y, r: 9 }, g); el("text", { x: p.x + 12, y: p.y + 3 }, g).textContent = n.id;
+    g.onclick = () => card(n.id, [{ labels: n.labels.join(","), ...n.props }]); }
+  // 6 fills
+  for (const fl of a.fills) { const p = pos[fl.node]; if (!p) continue;
+    const r = el("circle", { class: "fillm mark", "data-step": 6, cx: p.x, cy: p.y, r: 15 }, svg);
+    r.onclick = () => card("Fill " + fl.coord, [{ node: fl.node, prop: fl.prop, decoded: fl.decoded, grounded: fl.grounded, unique: fl.unique, block: fl.block }]); }
+  // 4 contests, 5 quarantined: claims valid at v (validity read from the bundle, not recomputed)
+  const live = O.claims.filter(c => c.vf <= v && v < c.vt), seen = {};
+  // subjects held only by quarantined/contested claims are absent from the accepted graph: drawn as ghosts on the right
+  const ghosts = [...new Set(live.map(c => c.subject).filter(s => !pos[s]))].sort();
+  ghosts.forEach((s, j) => { pos[s] = { x: 860, y: 40 + j * (560 / Math.max(1, ghosts.length)) };
+    const g = el("g", { class: "node" }, svg); el("circle", { cx: 860, cy: pos[s].y, r: 9, style: "stroke:var(--quar);stroke-dasharray:3 2" }, g);
+    el("text", { x: 820, y: pos[s].y + 22 }, g).textContent = s + " (not accepted)"; });
+  for (const c of live) { const p = pos[c.subject]; if (!p) continue; const k = seen[c.subject] = (seen[c.subject] || 0) + 1;
+    const step = c.quarantined ? 5 : 4, b = el("rect", { class: "badge mark", "data-step": step, x: p.x - 6 + k * 12, y: p.y - 22, width: 10, height: 10, rx: 2, fill: c.quarantined ? "var(--quar)" : "var(--cont)" }, svg);
+    b.onclick = () => card((c.quarantined ? "Quarantined" : "Contested") + " claim " + c.subject + "." + c.attr, [claimRow(c)]); }
+}
+// hover a numbered step: light the marks of that step
+for (const li of document.querySelectorAll("#steps li")) {
+  li.onmouseenter = () => { svg.classList.add("dim"); li.classList.add("on"); svg.querySelectorAll('[data-step="' + li.dataset.step + '"]').forEach(m => m.classList.add("lit")); };
+  li.onmouseleave = () => { svg.classList.remove("dim"); li.classList.remove("on"); svg.querySelectorAll(".lit").forEach(m => m.classList.remove("lit")); };
+}
+if (O && O.frames.length) { slider.max = O.frames.length - 1; slider.oninput = () => draw(+slider.value); draw(0); }
+</script>
+</body>
+</html>

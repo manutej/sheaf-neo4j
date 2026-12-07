@@ -1,0 +1,7 @@
+{
+  "format": "sheaf-mapping/v1",
+  "tables": [
+    { "file": "orgs.csv", "label": "Vendor", "id": "id",
+      "props": { "name": { "col": "name", "type": "str" } } }
+  ]
+}

@@ -1,0 +1,5 @@
+[
+  {"id": "app-4", "amount": "90000", "stated_revenue": 350000, "risk_score": 0.52, "assessment": "ra-4"},
+  {"id": "app-9", "amount": 25000, "stated_revenue": 150000, "assessment": null},
+  {"id": "app-10", "amount": 40000, "stated_revenue": 200000, "risk_score": 1.0e80}
+]

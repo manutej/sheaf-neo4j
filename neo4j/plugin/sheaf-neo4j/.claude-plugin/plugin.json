@@ -1,0 +1,10 @@
+{
+  "name": "sheaf-neo4j",
+  "version": "0.1.0",
+  "description": "Neo4j documentation engine that answers only from cited research atoms, plus skills that drive the sheaf-chrono CLI (audit, gate, ingest, overlay) exactly as its USAGE states.",
+  "author": {
+    "name": "CETI.AI"
+  },
+  "license": "MIT",
+  "keywords": ["neo4j", "cypher", "gds", "graphrag", "sheaf", "bitemporal", "audit"]
+}

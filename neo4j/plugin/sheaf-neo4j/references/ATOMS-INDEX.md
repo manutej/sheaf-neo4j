@@ -1,0 +1,482 @@
+# ATOMS-INDEX — area → atom ids → one line
+
+Generated from `research/*.atoms.jsonl` (a byte-identical mirror of the research corpus the plugin was built from). Cite as `atom:<id>` plus the atom's `url`.
+
+Verification rule: only `"verified":"V"` counts as verified. Any other value — `S`, `web`, `memory`, `search`, `c7…`, or missing (shown `-`) — is **unverified** and must be labelled so wherever it is cited.
+
+| file | area(s) | atoms | V |
+|---|---|---|---|
+| `01-cypher.atoms.jsonl` | cypher  | 77 | 73 |
+| `02-gds.atoms.jsonl` | gds  | 92 | 0 |
+| `03-genai-agents.atoms.jsonl` | agents genai mcp ontology rag  | 82 | 0 |
+| `04-platform.atoms.jsonl` | aura cdc connector ops release security  | 73 | 0 |
+| `05-extensibility.atoms.jsonl` | api apoc driver import java ui  | 72 | 0 |
+| `06-frontier.atoms.jsonl` | category existing graph-engineering schema sheaf  | 54 | 0 |
+
+## 01-cypher
+
+- `atom:cypher.version-select` [V] CYPHER 5 / CYPHER 25 version selection — https://neo4j.com/docs/cypher-manual/25/queries/select-version
+- `atom:cypher.default-language-conf` [V] db.query.default_language — https://neo4j.com/release-notes/database/neo4j-2026-02/
+- `atom:cypher.next` [V] NEXT sequential queries — https://www.neo4j.com/docs/cypher-manual/25/queries/composed-queries/sequential-queries/
+- `atom:cypher.when-else` [V] WHEN/THEN/ELSE conditional queries — https://neo4j.com/docs/cypher-manual/25/queries/composed-queries/conditional-queries/
+- `atom:cypher.composed-queries` [V] Composed queries (UNION/WHEN/NEXT) overview — https://neo4j.com/docs/cypher-manual/25/queries/composed-queries/
+- `atom:cypher.union-braces` [V] UNION with curly braces — https://neo4j.com/docs/cypher-manual/25/deprecations-additions-removals-compatibility/
+- `atom:cypher.let` [V] LET clause — https://www.neo4j.com/docs/cypher-manual/25/clauses/let/
+- `atom:cypher.filter` [V] FILTER clause — https://neo4j.com/docs/cypher-manual/25/clauses/
+- `atom:cypher.for` [V] FOR clause — https://neo4j.com/docs/cypher-manual/25/clauses/
+- `atom:cypher.finish` [V] FINISH clause — https://neo4j.com/docs/cypher-manual/25/clauses/
+- `atom:cypher.group-by` [V] GROUP BY subclause — https://neo4j.com/docs/cypher-manual/25/clauses/group-by/
+- `atom:cypher.all-after-return` [V] ALL after RETURN/WITH — https://neo4j.com/docs/cypher-manual/25/deprecations-additions-removals-compatibility/
+- `atom:cypher.call-scope` [V] CALL subquery with variable scope clause — https://neo4j.com/docs/cypher-manual/current/subqueries/call-subquery
+- `atom:cypher.call-in-transactions` [V] CALL IN TRANSACTIONS — https://neo4j.com/docs/cypher-manual/25/subqueries/subqueries-in-transactions/
+- `atom:cypher.call-concurrent` [V] IN CONCURRENT TRANSACTIONS — https://neo4j.com/docs/cypher-manual/25/subqueries/subqueries-in-transactions/
+- `atom:cypher.disjoint-by` [V] DISJOINT BY for concurrent transactions — https://neo4j.com/docs/cypher-manual/25/subqueries/subqueries-in-transactions/
+- `atom:cypher.on-error-retry` [V] ON ERROR RETRY ... THEN — https://neo4j.com/docs/cypher-manual/25/subqueries/subqueries-in-transactions/
+- `atom:cypher.qpp` [V] Quantified path patterns — https://neo4j.com/docs/cypher-manual/25/patterns/reference/variable-length-paths/
+- `atom:cypher.quantified-rel` [V] Quantified relationships — https://neo4j.com/docs/cypher-manual/current/patterns/variable-length-patterns
+- `atom:cypher.group-variables` [V] Group variables — https://neo4j.com/docs/cypher-manual/current/patterns/variable-length-patterns
+- `atom:cypher.varlen-legacy` [V] Legacy variable-length relationships — https://neo4j.com/docs/cypher-manual/25/patterns/reference/variable-length-paths/
+- `atom:cypher.shortest` [V] SHORTEST selectors — https://neo4j.com/docs/cypher-manual/25/patterns/shortest-paths/
+- `atom:cypher.shortest-prefilter` [V] Shortest-path pre-filter vs post-filter — https://neo4j.com/docs/cypher-manual/25/patterns/shortest-paths/
+- `atom:cypher.match-mode-different-rels` [V] DIFFERENT RELATIONSHIPS match mode — https://neo4j.com/docs/cypher-manual/25/patterns/reference/match-modes-and-path-modes/
+- `atom:cypher.match-mode-repeatable` [V] REPEATABLE ELEMENTS match mode — https://neo4j.com/docs/cypher-manual/25/patterns/reference/match-modes-and-path-modes/
+- `atom:cypher.path-mode-walk-trail-acyclic` [V] Path modes WALK / TRAIL / ACYCLIC — https://neo4j.com/docs/cypher-manual/25/patterns/reference/match-modes-and-path-modes/
+- `atom:cypher.equijoin-nonlinear` [V] Non-linear graph patterns / equijoins — https://neo4j.com/docs/cypher-manual/current/patterns/reference/
+- `atom:cypher.label-expression` [S] Label expressions ! & | % — https://neo4j.com/docs/cypher-manual/25/patterns/reference/match-modes-and-path-modes/
+- `atom:cypher.dynamic-labels` [V] Dynamic labels and relationship types — https://neo4j.com/blog/developer/cypher-dynamism/
+- `atom:cypher.dynamic-props` [V] Dynamic property keys — https://neo4j.com/blog/developer/cypher-dynamism/
+- `atom:cypher.dynamic-label-index` [V] Indexes for dynamic labels/types — https://neo4j.com/docs/cypher-manual/25/deprecations-additions-removals-compatibility/
+- `atom:cypher.vector-type` [V] VECTOR value type — https://neo4j.com/docs/cypher-manual/25/values-and-types/vector/
+- `atom:cypher.vector-fn-construct` [V] vector() constructor — https://neo4j.com/docs/cypher-manual/current/functions/vector/
+- `atom:cypher.vector-distance` [V] vector_distance() — https://neo4j.com/docs/cypher-manual/current/functions/vector/
+- `atom:cypher.vector-norm` [V] vector_norm() — https://neo4j.com/docs/cypher-manual/current/functions/vector/
+- `atom:cypher.vector-dim-count` [V] vector_dimension_count() — https://neo4j.com/docs/cypher-manual/current/functions/vector/
+- `atom:cypher.vector-similarity` [V] vector.similarity.cosine/euclidean — https://neo4j.com/docs/cypher-manual/current/functions/vector/
+- `atom:cypher.tofloatlist-vector` [V] toFloatList/toIntegerList on VECTOR — https://neo4j.com/docs/cypher-manual/25/deprecations-additions-removals-compatibility/
+- `atom:cypher.index-range-text-point` [V] Range, text, point indexes — https://neo4j.com/docs/cypher-manual/25/indexes/syntax/
+- `atom:cypher.index-lookup` [V] Token lookup indexes — https://neo4j.com/docs/cypher-manual/25/indexes/syntax/
+- `atom:cypher.index-fulltext` [V] Full-text index — https://neo4j.com/docs/cypher-manual/25/indexes/syntax/
+- `atom:cypher.index-vector` [V] Vector index — https://www.neo4j.com/docs/cypher-manual/25/indexes/semantic-indexes/vector-indexes/
+- `atom:cypher.index-vector-rel` [V] Relationship vector index — https://www.neo4j.com/docs/cypher-manual/25/indexes/semantic-indexes/vector-indexes/
+- `atom:cypher.index-vector-filter-props` [V] Vector index multi-label and WITH filter properties — https://neo4j.com/docs/cypher-manual/25/indexes/syntax/
+- `atom:cypher.vector-quantization` [V] Vector quantization options — https://neo4j.com/release-notes/database/neo4j-2026-06/
+- `atom:cypher.search-vector` [V] SEARCH clause (vector) — https://www.neo4j.com/docs/cypher-manual/25/clauses/search
+- `atom:cypher.search-where-in` [V] SEARCH WHERE with IN — https://neo4j.com/release-notes/database/neo4j-2026-06/
+- `atom:cypher.search-fulltext` [S] SEARCH ... FULLTEXT — https://neo4j.com/docs/cypher-manual/current/indexes/search-indexes/
+- `atom:cypher.vector-procs-deprecated` [V] db.index.vector.queryNodes/queryRelationships deprecated — https://neo4j.com/docs/cypher-manual/25/deprecations-additions-removals-compatibility/
+- `atom:cypher.constraint-unique` [V] Uniqueness constraint — https://neo4j.com/docs/cypher-manual/25/schema/constraints/create-constraints/
+- `atom:cypher.constraint-exists` [V] Property existence constraint — https://neo4j.com/docs/cypher-manual/25/schema/constraints/create-constraints/
+- `atom:cypher.constraint-type` [V] Property type constraint — https://neo4j.com/docs/cypher-manual/25/schema/constraints/create-constraints/
+- `atom:cypher.constraint-vector-type` [V] VECTOR property type constraint — https://neo4j.com/docs/cypher-manual/25/schema/constraints/create-constraints/
+- `atom:cypher.constraint-uuid-type` [V] UUID type constraint — https://neo4j.com/docs/cypher-manual/25/schema/constraints/create-constraints/
+- `atom:cypher.constraint-key` [V] Node/relationship key constraint — https://neo4j.com/docs/cypher-manual/25/schema/constraints/create-constraints/
+- `atom:cypher.constraint-endpoint-labels` [V] Relationship endpoint label and node label existence constraints — https://neo4j.com/docs/cypher-manual/25/deprecations-additions-removals-compatibility/
+- `atom:cypher.graph-type` [V] Graph types (schema enforcement) — https://neo4j.com/docs/cypher-manual/current/schema/graph-types/
+- `atom:cypher.graph-type-implied-labels` [V] Implied labels (=>) — https://neo4j.com/blog/developer/graph-type-schema-enforcement-made-easy-preview/
+- `atom:cypher.graph-type-rel-endpoints` [V] Relationship element types with endpoint labels — https://neo4j.com/blog/developer/graph-type-schema-enforcement-made-easy-preview/
+- `atom:cypher.graph-type-ddl` [V] ALTER CURRENT GRAPH TYPE SET/ADD/ALTER/DROP — https://neo4j.com/blog/developer/graph-type-schema-enforcement-made-easy-preview/
+- `atom:cypher.show-graph-type` [V] SHOW CURRENT GRAPH TYPE [AS GRAPH] — https://neo4j.com/docs/cypher-manual/current/schema/graph-types/list-graph-types/
+- `atom:cypher.graph-type-admin-import` [V] neo4j-admin import --schema graph type — https://neo4j.com/release-notes/database/neo4j-2026-05-0/
+- `atom:cypher.gql-conformance` [V] GQL conformance (ISO 39075:2024) — https://neo4j.com/docs/cypher-manual/25/appendix/gql-conformance/
+- `atom:cypher.gql-aliases` [V] GQL naming aliases — https://neo4j.com/release-notes/database/neo4j-2026-02/
+- `atom:cypher.property-exists` [V] PROPERTY_EXISTS() predicate — https://neo4j.com/docs/cypher-manual/25/deprecations-additions-removals-compatibility/
+- `atom:cypher.is-labeled` [V] IS [NOT] LABELED — https://neo4j.com/docs/cypher-manual/25/deprecations-additions-removals-compatibility/
+- `atom:cypher.coll-functions` [V] coll.* collection functions — https://neo4j.com/docs/cypher-manual/25/deprecations-additions-removals-compatibility/
+- `atom:cypher.cardinality` [V] cardinality() — https://neo4j.com/docs/cypher-manual/25/deprecations-additions-removals-compatibility/
+- `atom:cypher.map-comprehension` [S] Map comprehension — https://neo4j.com/docs/cypher-manual/25/deprecations-additions-removals-compatibility/
+- `atom:cypher.map-addition` [V] Map addition operator — https://neo4j.com/release-notes/database/neo4j-2026-10/
+- `atom:cypher.string-interpolation` [S] String interpolation s"..." — https://neo4j.com/docs/cypher-manual/25/deprecations-additions-removals-compatibility/
+- `atom:cypher.uuid-type` [V] UUID value type — https://neo4j.com/docs/cypher-manual/25/deprecations-additions-removals-compatibility/
+- `atom:cypher.list-no-nesting-property` [V] LIST property restriction — https://neo4j.com/docs/cypher-manual/25/appendix/gql-conformance/
+- `atom:cypher.merge-unique-node` [V] MergeUniqueNode / MergeInto operators — https://neo4j.com/docs/cypher-manual/25/deprecations-additions-removals-compatibility/
+- `atom:cypher.abac-user-tags` [V] abac.native.user_tags() in PBAC — https://neo4j.com/release-notes/database/neo4j-2026-10/
+- `atom:cypher.parallel-runtime` [V] CYPHER runtime=parallel and parallelRepeatHeuristic — https://neo4j.com/release-notes/database/neo4j-2026-05-0/
+- `atom:cypher.show-composable` [V] Composable SHOW/TERMINATE commands — https://neo4j.com/release-notes/database/neo4j-2026-05-0/
+
+## 02-gds
+
+- `atom:gds.release-calver` [web] Release line and CalVer — https://www.neo4j.com/docs/graph-data-science/current/installation/supported-neo4j-versions
+- `atom:gds.editions` [memory] Community vs Enterprise editions — https://neo4j.com/docs/graph-data-science/current/introduction/
+- `atom:gds.in-memory-model` [memory] In-memory projected graph model — https://neo4j.com/docs/graph-data-science/current/introduction/
+- `atom:gds.mode.stream` [memory] Stream mode — https://neo4j.com/docs/graph-data-science/current/common-usage/running-algos/
+- `atom:gds.mode.stats` [memory] Stats mode — https://neo4j.com/docs/graph-data-science/current/common-usage/running-algos/
+- `atom:gds.mode.mutate` [web] Mutate mode — https://neo4j.com/docs/graph-data-science-client/current/api/plugin/graph/
+- `atom:gds.mode.write` [web] Write mode — https://neo4j.com/docs/graph-data-science/current/common-usage/running-algos/
+- `atom:gds.mode.estimate` [memory] Memory estimation — https://neo4j.com/docs/graph-data-science/current/common-usage/memory-estimation/
+- `atom:gds.tiers` [memory] Algorithm tiers — https://neo4j.com/docs/graph-data-science/current/algorithms/
+- `atom:gds.graph.project` [web] Native projection gds.graph.project — https://neo4j.com/docs/graph-data-science/current/management-ops/projections/graph-project/
+- `atom:gds.graph.project.cypher-agg` [web] Cypher aggregation projection — https://neo4j.com/docs/graph-data-science/current/management-ops/graph-creation/graph-project-cypher-projection/
+- `atom:gds.projection.orientation` [web] Relationship orientation — https://neo4j.com/docs/graph-data-science/current/management-ops/graph-creation/graph-project/
+- `atom:gds.projection.aggregation` [web] Parallel relationship aggregation — https://neo4j.com/docs/graph-data-science/current/management-ops/graph-creation/graph-project/
+- `atom:gds.projection.node-props` [web] Node property types incl. arrays — https://neo4j.com/docs/graph-data-science/current/management-ops/node-properties/
+- `atom:gds.projection.rel-props` [search] Relationship properties (scalar only) — https://neo4j.com/docs/graph-data-science/current/management-ops/graph-creation/graph-project/
+- `atom:gds.graph.filter` [memory] Graph filtering (subgraph) — https://neo4j.com/docs/graph-data-science/current/management-ops/graph-catalog-ops/
+- `atom:gds.graph.list-drop` [memory] Catalog list, exists, drop — https://neo4j.com/docs/graph-data-science/current/management-ops/graph-catalog-ops/
+- `atom:gds.graph.nodeProperties.stream` [web] Stream node properties — https://neo4j.com/docs/graph-data-science/current/management-ops/graph-catalog-ops/
+- `atom:gds.graph.nodeProperties.write` [web] Write node properties — https://neo4j.com/docs/graph-data-science/current/management-ops/graph-catalog-ops/
+- `atom:gds.graph.nodeProperties.drop` [memory] Drop node properties — https://neo4j.com/docs/graph-data-science/current/management-ops/graph-catalog-ops/
+- `atom:gds.graph.relationships.stream` [web] Stream relationships and properties — https://neo4j.com/docs/graph-data-science/current/management-ops/graph-catalog-ops/
+- `atom:gds.graph.relationships.write` [web] Write relationships and properties — https://neo4j.com/docs/graph-data-science/current/management-ops/graph-write-to-neo4j/write-back-relationships
+- `atom:gds.graph.nodeLabel.mutate` [memory] Mutate node labels — https://neo4j.com/docs/graph-data-science/current/management-ops/graph-catalog-ops/
+- `atom:gds.graph.generate` [memory] Graph generation — https://neo4j.com/docs/graph-data-science/current/management-ops/graph-catalog-ops/
+- `atom:gds.graph.sample` [memory] Graph sampling — https://neo4j.com/docs/graph-data-science/current/management-ops/graph-catalog-ops/
+- `atom:gds.graph.export` [memory] Graph export — https://neo4j.com/docs/graph-data-science/current/management-ops/graph-catalog-ops/
+- `atom:gds.arrow` [memory] Arrow Flight server — https://neo4j.com/docs/graph-data-science/current/installation/installation-apache-arrow/
+- `atom:gds.pregel.api` [web] Pregel API — https://neo4j.com/docs/graph-data-science/current/algorithms/pregel-api/
+- `atom:gds.pregel.schema` [web] Pregel node schema — https://neo4j.com/docs/graph-data-science/current/algorithms/pregel-api/
+- `atom:gds.pregel.init` [web] Pregel init(InitContext) — https://neo4j.com/docs/graph-data-science/current/algorithms/pregel-api/
+- `atom:gds.pregel.compute` [web] Pregel compute(ComputeContext, Messages) — https://neo4j.com/docs/graph-data-science/current/algorithms/pregel-api/
+- `atom:gds.pregel.messages-scalar` [web] Pregel scalar messages — https://neo4j.com/docs/graph-data-science/current/algorithms/pregel-api/
+- `atom:gds.pregel.sendTo` [web] sendToNeighbors and sendTo — https://neo4j.com/docs/graph-data-science/current/algorithms/pregel-api/
+- `atom:gds.pregel.reducer` [web] Pregel message reducers — https://neo4j.com/docs/graph-data-science/current/algorithms/pregel-api/
+- `atom:gds.pregel.masterCompute` [web] Pregel masterCompute — https://neo4j.com/docs/graph-data-science/current/algorithms/pregel-api/
+- `atom:gds.pregel.config` [web] PregelConfig options — https://neo4j.com/docs/graph-data-science/current/algorithms/pregel-api/
+- `atom:gds.pregel.procedure` [web] @PregelProcedure registration — https://neo4j.com/docs/graph-data-science/current/algorithms/pregel-api/
+- `atom:gds.pregel.async` [web] Asynchronous Pregel — https://neo4j.com/docs/graph-data-science/current/algorithms/pregel-api/
+- `atom:gds.alg.pagerank` [memory] PageRank and personalized PageRank — https://neo4j.com/docs/graph-data-science/current/algorithms/page-rank/
+- `atom:gds.alg.articlerank` [memory] ArticleRank — https://neo4j.com/docs/graph-data-science/current/algorithms/article-rank/
+- `atom:gds.alg.eigenvector` [web] Eigenvector centrality — https://neo4j.com/docs/graph-data-science/current/algorithms/eigenvector-centrality/
+- `atom:gds.alg.betweenness` [memory] Betweenness centrality — https://neo4j.com/docs/graph-data-science/current/algorithms/betweenness-centrality/
+- `atom:gds.alg.degree` [memory] Degree centrality — https://neo4j.com/docs/graph-data-science/current/algorithms/degree-centrality/
+- `atom:gds.alg.closeness-harmonic` [memory] Closeness and Harmonic centrality — https://neo4j.com/docs/graph-data-science/current/algorithms/harmonic-centrality/
+- `atom:gds.alg.hits` [web] HITS — https://raw.githubusercontent.com/neo4j-contrib/neo4j-skills/main/neo4j-gds-skill/SKILL.md
+- `atom:gds.alg.articulation-bridges` [memory] Articulation points and bridges — https://neo4j.com/docs/graph-data-science/current/algorithms/articulation-points/
+- `atom:gds.alg.celf` [memory] CELF influence maximisation — https://neo4j.com/docs/graph-data-science/current/algorithms/celf/
+- `atom:gds.alg.louvain` [memory] Louvain — https://neo4j.com/docs/graph-data-science/current/algorithms/louvain/
+- `atom:gds.alg.leiden` [memory] Leiden — https://neo4j.com/docs/graph-data-science/current/algorithms/leiden/
+- `atom:gds.alg.lpa` [memory] Label Propagation — https://neo4j.com/docs/graph-data-science/current/algorithms/label-propagation/
+- `atom:gds.alg.wcc` [memory] Weakly connected components — https://neo4j.com/docs/graph-data-science/current/algorithms/wcc/
+- `atom:gds.alg.scc` [memory] Strongly connected components — https://neo4j.com/docs/graph-data-science/current/algorithms/strongly-connected-components/
+- `atom:gds.alg.conductance` [memory] Conductance — https://neo4j.com/docs/graph-data-science/current/algorithms/conductance/
+- `atom:gds.alg.modularity` [memory] Modularity metric — https://neo4j.com/docs/graph-data-science/current/algorithms/modularity/
+- `atom:gds.alg.kmeans` [memory] K-Means clustering — https://neo4j.com/docs/graph-data-science/current/algorithms/kmeans/
+- `atom:gds.alg.k1coloring` [memory] K-1 Coloring — https://neo4j.com/docs/graph-data-science/current/algorithms/k1coloring/
+- `atom:gds.alg.lcc-triangles` [memory] Local clustering coefficient and triangle count — https://neo4j.com/docs/graph-data-science/current/algorithms/triangle-count/
+- `atom:gds.alg.maxkcut` [memory] Approximate Maximum k-Cut — https://neo4j.com/docs/graph-data-science/current/algorithms/approx-max-k-cut/
+- `atom:gds.alg.nodesim` [web] Node Similarity — https://neo4j.com/docs/graph-data-science/current/algorithms/node-similarity/
+- `atom:gds.alg.knn` [web] K-Nearest Neighbors — https://neo4j.com/docs/graph-data-science/current/algorithms/knn/
+- `atom:gds.alg.filtered-knn` [memory] Filtered KNN and Filtered Node Similarity — https://neo4j.com/docs/graph-data-science/current/algorithms/filtered-knn/
+- `atom:gds.fn.similarity` [memory] Similarity functions — https://neo4j.com/docs/graph-data-science/current/algorithms/similarity-functions/
+- `atom:gds.alg.dijkstra` [memory] Dijkstra shortest paths — https://neo4j.com/docs/graph-data-science/current/algorithms/dijkstra-source-target/
+- `atom:gds.alg.astar-yens-delta` [memory] A*, Yen's, Delta-Stepping, Bellman-Ford — https://neo4j.com/docs/graph-data-science/current/algorithms/pathfinding/
+- `atom:gds.alg.bfs-dfs` [memory] BFS and DFS — https://neo4j.com/docs/graph-data-science/current/algorithms/bfs/
+- `atom:gds.alg.mst-steiner` [memory] Spanning tree and Steiner tree — https://neo4j.com/docs/graph-data-science/current/algorithms/pathfinding/
+- `atom:gds.alg.randomwalk` [memory] Random Walk — https://neo4j.com/docs/graph-data-science/current/algorithms/random-walk/
+- `atom:gds.alg.topological-linkpred` [memory] Topological link prediction functions — https://neo4j.com/docs/graph-data-science/current/algorithms/linkprediction/
+- `atom:gds.emb.fastrp` [web] Fast Random Projection — https://neo4j.com/docs/graph-data-science/current/algorithms/fastrp/
+- `atom:gds.emb.graphsage` [memory] GraphSAGE — https://neo4j.com/docs/graph-data-science/current/machine-learning/node-embeddings/graph-sage/
+- `atom:gds.emb.hashgnn` [memory] HashGNN — https://neo4j.com/docs/graph-data-science/current/machine-learning/node-embeddings/hashgnn/
+- `atom:gds.emb.node2vec` [memory] Node2Vec — https://neo4j.com/docs/graph-data-science/current/machine-learning/node-embeddings/node2vec/
+- `atom:gds.util.scaleprops` [web] Scale Properties — https://neo4j.com/docs/graph-data-science/current/machine-learning/pre-processing/scale-properties/
+- `atom:gds.util.collapsepath` [memory] Collapse Path — https://neo4j.com/docs/graph-data-science/current/algorithms/collapse-path/
+- `atom:gds.util.splitrels` [memory] Split Relationships — https://neo4j.com/docs/graph-data-science/current/machine-learning/pre-processing/split-relationships/
+- `atom:gds.util.indexinverse` [memory] Index Inverse and To Undirected — https://neo4j.com/docs/graph-data-science/current/management-ops/graph-catalog-ops/
+- `atom:gds.ml.pipelines` [memory] ML pipelines (NC, NR, LP) — https://neo4j.com/docs/graph-data-science/current/machine-learning/
+- `atom:gds.ml.linkpred-features` [memory] Link prediction feature steps — https://neo4j.com/docs/graph-data-science/current/machine-learning/linkprediction-pipelines/
+- `atom:gds.ml.model-catalog` [memory] Model catalog — https://neo4j.com/docs/graph-data-science/current/model-catalog/
+- `atom:gds.python.client` [memory] Python client graphdatascience — https://neo4j.com/docs/graph-data-science-client/current/
+- `atom:gds.python.construct` [web] graph.construct from DataFrames — https://raw.githubusercontent.com/neo4j-contrib/neo4j-skills/main/neo4j-aura-graph-analytics-skill/SKILL.md
+- `atom:gds.aga.overview` [web] Aura Graph Analytics serverless — https://neo4j.com/docs/graph-data-science/current/installation/aura-graph-analytics-serverless
+- `atom:gds.aga.get-or-create` [web] Session creation and TTL — https://neo4j.com/docs/graph-data-science-client/current/api/sessions/gds_sessions/
+- `atom:gds.aga.remote-projection` [web] Remote projection into a session — https://www.neo4j.com/docs/aura/graph-analytics/migrate-to-aga/
+- `atom:gds.aga.standalone` [web] AGA standalone (no database) — https://neo4j.com/docs/graph-data-science-client/current/graph-analytics-serverless
+- `atom:gds.aga.no-custom-code` [search] AGA no custom Pregel jars — https://neo4j.com/docs/graph-data-science-client/current/graph-analytics-serverless
+- `atom:gds.limit.rel-array` [search] No array relationship properties — https://neo4j.com/docs/graph-data-science/current/management-ops/projections/graph-project/
+- `atom:gds.limit.memory` [memory] Memory model — https://neo4j.com/docs/graph-data-science/current/common-usage/memory-estimation/
+- `atom:gds.alg.kcore` [web] K-Core decomposition — https://raw.githubusercontent.com/neo4j-contrib/neo4j-skills/main/neo4j-gds-skill/SKILL.md
+- `atom:gds.projection.vector-type` [web] Vector-type properties in projections — https://neo4j.com/release-notes/gds/graph-data-science-2026-05-0/
+- `atom:gds.aga.limits` [web] AGA session limits — https://www.neo4j.com/docs/aura/graph-analytics/migrate-to-aga/
+- `atom:gds.no-laplacian` [search] No built-in Laplacian/spectral algorithm — https://neo4j.com/release-notes/gds/graph-data-science-2026-10-0/
+
+## 03-genai-agents
+
+- `atom:genai.vector-index` [-] Vector index (HNSW) — https://neo4j.com/docs/cypher-manual/current/indexes/semantic-indexes/vector-indexes/
+- `atom:genai.vector-search-clause` [-] SEARCH clause for vector queries — https://neo4j.com/docs/cypher-manual/current/indexes/semantic-indexes/vector-indexes/
+- `atom:genai.vector-queryNodes-deprecated` [-] db.index.vector.queryNodes (deprecated) — https://neo4j.com/docs/cypher-manual/current/indexes/semantic-indexes/vector-indexes/
+- `atom:genai.vector-multilabel-filter` [-] Multi-label vector indexes and filter properties — https://neo4j.com/docs/cypher-manual/current/indexes/semantic-indexes/vector-indexes/
+- `atom:genai.vector-quantization` [-] Vector quantization and HFQ search — https://neo4j.com/docs/cypher-manual/current/indexes/semantic-indexes/vector-indexes/
+- `atom:genai.vector-type` [-] Native VECTOR property type — https://neo4j.com/docs/cypher-manual/current/indexes/semantic-indexes/vector-indexes/
+- `atom:genai.ai-text-embed` [-] ai.text.embed — https://neo4j.com/docs/genai/plugin/current/reference/functions-procedures/
+- `atom:genai.ai-text-embedBatch` [-] ai.text.embedBatch — https://neo4j.com/blog/developer/new-cypher-ai-procedures/
+- `atom:genai.ai-text-completion` [-] ai.text.completion — https://neo4j.com/docs/genai/plugin/current/reference/functions-procedures/
+- `atom:genai.ai-text-structuredCompletion` [-] ai.text.structuredCompletion — https://neo4j.com/docs/genai/plugin/current/reference/functions-procedures/
+- `atom:genai.ai-text-aggregateCompletion` [-] ai.text.aggregateCompletion / aggregateStructuredCompletion — https://neo4j.com/docs/genai/plugin/current/reference/functions-procedures/
+- `atom:genai.ai-text-chat` [-] ai.text.chat — https://neo4j.com/docs/genai/plugin/current/reference/functions-procedures/
+- `atom:genai.ai-text-token-utils` [-] ai.text.tokenCount and chunkByTokenLimit — https://neo4j.com/docs/genai/plugin/current/reference/functions-procedures/
+- `atom:genai.ai-file-image-embed` [-] ai.file.embedBatch and ai.image.embed(Batch) — https://neo4j.com/docs/genai/plugin/current/reference/functions-procedures/
+- `atom:genai.ai-providers-listers` [-] ai.*.providers() listers — https://neo4j.com/docs/genai/plugin/current/reference/functions-procedures/
+- `atom:genai.genai-vector-encode-legacy` [-] genai.vector.encode / encodeBatch / listEncodingProviders — https://neo4j.com/docs/genai/plugin/current/reference/functions-procedures/
+- `atom:genai.apoc-genai` [-] APOC GenAI procedures — https://neo4j.com/labs/genai-ecosystem/apoc-genai/
+- `atom:genai.ecosystem-hub` [-] GenAI ecosystem hub (labs) — https://neo4j.com/labs/genai-ecosystem/
+- `atom:rag.vector-retriever` [-] VectorRetriever — https://neo4j.com/docs/neo4j-graphrag-python/current/user_guide_rag.html
+- `atom:rag.vector-cypher-retriever` [-] VectorCypherRetriever — https://neo4j.com/docs/neo4j-graphrag-python/current/user_guide_rag.html
+- `atom:rag.hybrid-retriever` [-] HybridRetriever — https://neo4j.com/docs/neo4j-graphrag-python/current/user_guide_rag.html
+- `atom:rag.hybrid-cypher-retriever` [-] HybridCypherRetriever — https://neo4j.com/docs/neo4j-graphrag-python/current/_modules/neo4j_graphrag/retrievers/hybrid.html
+- `atom:rag.text2cypher-retriever` [-] Text2CypherRetriever — https://neo4j.com/docs/neo4j-graphrag-python/current/user_guide_rag.html
+- `atom:rag.tools-retriever` [-] ToolsRetriever — https://neo4j.com/docs/neo4j-graphrag-python/current/user_guide_rag.html
+- `atom:rag.graphrag-class` [-] GraphRAG class — https://neo4j.com/docs/neo4j-graphrag-python/current/user_guide_rag.html
+- `atom:rag.simple-kg-pipeline` [-] SimpleKGPipeline — https://neo4j.com/docs/neo4j-graphrag-python/current/user_guide_kg_builder.html
+- `atom:rag.kg-schema-dict` [-] Schema dict (node_types, relationship_types, patterns) — https://neo4j.com/docs/neo4j-graphrag-python/current/user_guide_kg_builder.html
+- `atom:rag.kg-schema-free-extracted` [-] schema FREE / EXTRACTED modes — https://neo4j.com/blog/developer/unleashing-the-power-of-schema/
+- `atom:rag.schema-from-text-extractor` [-] SchemaFromTextExtractor / SchemaBuilder / GraphSchema.from_file — https://neo4j.com/blog/developer/unleashing-the-power-of-schema/
+- `atom:rag.graph-pruner` [-] Graph Pruner — https://neo4j.com/blog/developer/unleashing-the-power-of-schema/
+- `atom:rag.entity-resolution` [-] Entity resolution in KG pipeline — https://neo4j.com/docs/neo4j-graphrag-python/current/user_guide_kg_builder.html
+- `atom:rag.lexical-graph-config` [-] LexicalGraphConfig — https://neo4j.com/docs/neo4j-graphrag-python/current/user_guide_kg_builder.html
+- `atom:rag.kg-pipeline-components` [-] Pipeline component API (Pipeline, Component, KGWriter, text splitters, loaders) — https://neo4j.com/docs/neo4j-graphrag-python/current/user_guide_kg_builder.html
+- `atom:rag.llm-kg-builder` [-] LLM Knowledge Graph Builder — https://neo4j.com/labs/genai-ecosystem/llm-graph-builder/
+- `atom:rag.graphrag-python-package` [-] neo4j-graphrag Python package — https://neo4j.com/docs/neo4j-graphrag-python/current/
+- `atom:mcp.official-get-schema` [-] neo4j-mcp get-schema — https://neo4j.com/docs/mcp/current/tools/
+- `atom:mcp.official-read-cypher` [-] neo4j-mcp read-cypher — https://neo4j.com/docs/mcp/current/tools/
+- `atom:mcp.official-write-cypher` [-] neo4j-mcp write-cypher — https://neo4j.com/docs/mcp/current/tools/
+- `atom:mcp.official-list-gds` [-] neo4j-mcp list-gds-procedures — https://neo4j.com/docs/mcp/current/tools/
+- `atom:mcp.cypher-read` [-] mcp-neo4j-cypher read_neo4j_cypher — https://github.com/neo4j-contrib/mcp-neo4j
+- `atom:mcp.cypher-write` [-] mcp-neo4j-cypher write_neo4j_cypher — https://github.com/neo4j-contrib/mcp-neo4j
+- `atom:mcp.cypher-schema` [-] mcp-neo4j-cypher get_neo4j_schema — https://github.com/neo4j-contrib/mcp-neo4j
+- `atom:mcp.memory-create-entities` [-] mcp-neo4j-memory create_entities — https://deepwiki.com/neo4j-contrib/mcp-neo4j/4-mcp-neo4j-memory
+- `atom:mcp.memory-create-relations` [-] mcp-neo4j-memory create_relations — https://deepwiki.com/neo4j-contrib/mcp-neo4j/4-mcp-neo4j-memory
+- `atom:mcp.memory-search` [-] mcp-neo4j-memory search_memories — https://deepwiki.com/neo4j-contrib/mcp-neo4j/4-mcp-neo4j-memory
+- `atom:mcp.data-modeling-validate` [-] mcp-neo4j-data-modeling validation tools — https://neo4j.com/blog/developer/neo4j-data-modeling-mcp-server/
+- `atom:mcp.data-modeling-export` [-] mcp-neo4j-data-modeling Arrows and Mermaid import/export, Cypher codegen — https://neo4j.com/blog/developer/neo4j-data-modeling-mcp-server/
+- `atom:mcp.aura-api` [-] mcp-neo4j-cloud-aura-api — https://github.com/neo4j-contrib/mcp-neo4j
+- `atom:mcp.agent-memory-server` [-] neo4j-agent-memory MCP server — https://github.com/neo4j-labs/agent-memory
+- `atom:mcp.aura-agent-endpoint` [-] Aura Agent MCP endpoint — https://neo4j.com/developer/genai-ecosystem/aura-agent-getting-started/
+- `atom:agents.aura-agent` [-] Neo4j Aura Agent — https://neo4j.com/blog/agentic-ai/neo4j-launches-aura-agent/
+- `atom:agents.aura-cypher-template` [-] Aura Agent Cypher Template tool — https://neo4j.com/developer/genai-ecosystem/aura-agent-getting-started/
+- `atom:agents.aura-text2cypher` [-] Aura Agent Text2Cypher tool — https://neo4j.com/developer/genai-ecosystem/aura-agent-getting-started/
+- `atom:agents.aura-similarity-search` [-] Aura Agent Similarity Search tool — https://neo4j.com/developer/genai-ecosystem/aura-agent-getting-started/
+- `atom:agents.aura-rest-api` [-] Aura Agent REST endpoint — https://neo4j.com/developer/genai-ecosystem/aura-agent-getting-started/
+- `atom:agents.agent-memory-lib` [-] neo4j-agent-memory (Labs) — https://neo4j.com/labs/agent-memory/
+- `atom:agents.memory-short-term` [-] Short-term memory (Conversation, Message) — https://neo4j.com/labs/agent-memory/
+- `atom:agents.memory-long-term` [-] Long-term memory (POLE+O entities) — https://neo4j.com/labs/agent-memory/
+- `atom:agents.memory-reasoning` [-] Reasoning memory (traces) — https://neo4j.com/blog/genai/meet-lennys-memory-building-context-graphs-for-ai-agents/
+- `atom:agents.memory-touched-edge` [-] :TOUCHED audit edges — https://github.com/neo4j-labs/agent-memory
+- `atom:agents.memory-extraction` [-] Multi-stage extraction (spaCy, GLiNER2.5, LLM) — https://neo4j.com/blog/genai/meet-lennys-memory-building-context-graphs-for-ai-agents/
+- `atom:agents.memory-dedupe` [-] Entity resolution and consolidation.dedupe_entities — https://github.com/neo4j-labs/agent-memory
+- `atom:agents.create-context-graph` [-] create-context-graph CLI — https://neo4j.com/blog/genai/introducing-create-context-graph/
+- `atom:agents.decision-trace-model` [-] Decision trace model (Decision, DecisionContext, Exception, Escalation) — https://neo4j.com/blog/agentic-ai/hands-on-with-context-graphs-and-neo4j/
+- `atom:agents.context-graph-concept` [-] Context graph (three memories) — https://neo4j.com/blog/agentic-ai/context-graph-ai-agent-memory/
+- `atom:agents.decision-traces-concept` [-] Decision traces — https://neo4j.com/blog/agentic-ai/context-graph-decision-traces/
+- `atom:agents.graph-engineering` [-] Graph engineering — https://www.sean-weldon.com/blog/2026-11-05-make-your-ai-agents-predictable-with-graph-engineering-zachary-blumenfeld-neo4j
+- `atom:agents.skills-from-memory` [-] Skill distillation from agent memory — https://neo4j.com/blog/genai/from-agent-memory-to-portable-skills/
+- `atom:agents.consolidation-loop` [-] Learning to Skill consolidation loop — https://neo4j.com/blog/genai/from-memory-to-behavior-skills-user-profiles-and-the-consolidation-loop/
+- `atom:agents.skill-search-fetch` [-] skill_search and skill_fetch — https://neo4j.com/blog/genai/from-memory-to-behavior-skills-user-profiles-and-the-consolidation-loop/
+- `atom:agents.neo4j-agent-skills` [-] neo4j-contrib/neo4j-skills — https://neo4j.com/blog/developer/introducing-neo4j-agent-skills/
+- `atom:agents.context-engine` [-] Neo4j Context Engine — https://neo4j.com/press-releases/neo4j-context-engine/
+- `atom:agents.knowledge-layer` [-] Knowledge layer positioning — https://neo4j.com/product/knowledge-layer/
+- `atom:ontology.ontology-graph-spec` [-] Neo4j Ontology Graph Specification — https://neo4j.com/blog/developer/the-neo4j-ontology-graph-specification-a-pragmatic-open-ai-first-approach/
+- `atom:ontology.native-ontology-mgmt` [-] Native ontology management (planned) — https://neo4j.com/nodes/agenda/native-ontology-management-in-neo4j/
+- `atom:ontology.n10s-rdf-import` [-] neosemantics RDF/OWL import — https://neo4j.com/labs/neosemantics/5.14/import/
+- `atom:ontology.n10s-shacl-validate` [-] n10s SHACL validation — https://neo4j.com/labs/neosemantics/5.14/validation/
+- `atom:ontology.n10s-shacl-transaction` [-] n10s validateTransaction — https://neo4j.com/labs/neosemantics/5.14/validation/
+- `atom:ontology.db-constraints` [-] Property graph constraints (existence, uniqueness, key, type) — https://neo4j.com/blog/developer/the-neo4j-ontology-graph-specification-a-pragmatic-open-ai-first-approach/
+- `atom:genai.integrations-frameworks` [-] Framework and platform integrations — https://neo4j.com/labs/genai-ecosystem/
+- `atom:agents.ms-agent-framework-memory` [-] Microsoft Agent Framework Neo4j memory provider — https://learn.microsoft.com/agent-framework/integrations/neo4j-memory
+- `atom:agents.gds-structural-precedent` [-] GDS structural similarity over decisions — https://neo4j.com/blog/agentic-ai/hands-on-with-context-graphs-and-neo4j/
+
+## 04-platform
+
+- `atom:platform.release-2025-04` [web] Release 2025.04 — https://neo4j.com/release-notes/database/neo4j-2025-04/
+- `atom:platform.release-2025-09` [web] Release 2025.09 — https://neo4j.com/release-notes/database/neo4j-2025-09/
+- `atom:platform.release-2025-10` [web] Release 2025.10 — https://neo4j.com/release-notes/database/neo4j-2025-10/
+- `atom:platform.release-2026-01` [web] Release 2026.01 — https://neo4j.com/release-notes/database/neo4j-2026-01/
+- `atom:platform.release-2026-07` [web] Release 2026.07 — https://neo4j.com/release-notes/database/neo4j-2026-07/
+- `atom:platform.release-2026-10` [web] Release 2026.10 — https://neo4j.com/release-notes/database/neo4j-2026-10-0/
+- `atom:platform.release-2026-05` [c7] Release 2026.05 deprecations — https://neo4j.com/docs/operations-manual/current/deprecations/
+- `atom:platform.release-2026-08` [c7] Release 2026.08 PBAC operand forms — https://neo4j.com/docs/operations-manual/current/authentication-authorization/property-based-access-control/
+- `atom:platform.release-2026-minor-gap` [web-dates-only] 2026.03-2026.06, 2026.09 releases — https://community.neo4j.com/t/neo4j-2026-releases/76512
+- `atom:platform.release-2026-07-bad` [web] 2026.07.0 trim() bug — https://neo4j.com/release-notes/database/neo4j-2026-07/
+- `atom:platform.release-2026-01-dynlabel-bug` [web] Dynamic labels + composite index bug — https://neo4j.com/release-notes/database/neo4j-2026-01/
+- `atom:platform.deploy-docker-community` [c7 (tag inferred)] Docker community run with APOC+GDS — https://neo4j.com/docs/operations-manual/current/docker/plugins/
+- `atom:platform.deploy-neo4j-plugins-env` [c7] NEO4J_PLUGINS — https://neo4j.com/docs/operations-manual/current/docker/plugins/
+- `atom:platform.deploy-neo4j-auth` [c7] NEO4J_AUTH — https://neo4j.com/docs/operations-manual/current/docker/introduction/
+- `atom:platform.deploy-env-config-convention` [memory] Env var config naming — https://neo4j.com/docs/operations-manual/current/docker/ref-settings/
+- `atom:platform.deploy-enterprise-license` [memory] Enterprise image license acceptance — https://neo4j.com/docs/operations-manual/current/docker/
+- `atom:platform.deploy-container-base-images` [web] Debian 13 and UBI10 images — https://neo4j.com/release-notes/database/neo4j-2026-01/
+- `atom:platform.db-composite-create` [c7] Composite database — https://neo4j.com/docs/operations-manual/current/database-administration/aliases/manage-aliases-composite-databases/
+- `atom:platform.db-composite-cypher25-dots` [c7] Cypher 25 dotted alias resolution — https://neo4j.com/docs/operations-manual/current/database-administration/aliases/manage-aliases-composite-databases/
+- `atom:platform.db-alias-default` [web] Alias as default database — https://neo4j.com/release-notes/database/neo4j-2025-04/
+- `atom:platform.db-infinigraph-overview` [c7] Sharded property database (Infinigraph) — https://neo4j.com/docs/operations-manual/current/scalability/sharded-property-databases/overview/
+- `atom:platform.db-infinigraph-create` [c7] Create sharded property DB — https://neo4j.com/docs/operations-manual/current/scalability/sharded-property-databases/resharding-databases/
+- `atom:platform.db-infinigraph-sizing` [c7] Infinigraph sizing — https://neo4j.com/docs/operations-manual/current/scalability/sharded-property-databases/planning-and-sizing/
+- `atom:platform.db-infinigraph-readonly-guard` [web] Infinigraph read-only safety — https://neo4j.com/release-notes/database/neo4j-2026-01/
+- `atom:platform.db-infinigraph-pbac` [web] Infinigraph PBAC READ + RemoteNodeIndexSeek — https://neo4j.com/release-notes/database/neo4j-2026-07/
+- `atom:platform.db-block-format` [c7+web] Block store format — https://neo4j.com/docs/operations-manual/current/database-internals/store-formats/
+- `atom:platform.db-vector-type` [web] VECTOR data type — https://neo4j.com/release-notes/database/neo4j-2025-10/
+- `atom:platform.db-vector-search-filter` [web] Vector search with filters (SEARCH subclause) — https://neo4j.com/release-notes/database/neo4j-2026-01/
+- `atom:platform.db-vector-quantized` [web] Quantized vector search GA — https://neo4j.com/release-notes/database/neo4j-2026-07/
+- `atom:platform.cdc-enable-mode` [c7] Set txLogEnrichment — https://neo4j.com/docs/operations-manual/current/database-administration/standard-databases/alter-databases/
+- `atom:platform.cdc-create-mode` [c7 (example form inferred)] txLogEnrichment on CREATE — https://neo4j.com/docs/operations-manual/current/database-administration/standard-databases/create-databases/
+- `atom:platform.cdc-query` [c7] db.cdc.query — https://neo4j.com/docs/cdc/current/
+- `atom:platform.cdc-earliest` [c7] db.cdc.earliest — https://neo4j.com/docs/operations-manual/current/procedures/
+- `atom:platform.cdc-current` [memory] db.cdc.current — https://neo4j.com/docs/cdc/current/
+- `atom:platform.cdc-translate-id` [web] db.cdc.translateId — https://neo4j.com/release-notes/database/neo4j-2025-04/
+- `atom:platform.cdc-recreate-db` [web] CDC ids survive dbms.recreateDatabase — https://neo4j.com/release-notes/database/neo4j-2025-04/
+- `atom:platform.cdc-enrichment-modes` [memory] Enrichment semantics — https://neo4j.com/docs/cdc/current/
+- `atom:platform.cdc-deprecated-names` [c7] cdc.* procedures deprecated — https://neo4j.com/docs/operations-manual/current/procedures/
+- `atom:platform.cdc-edition` [memory] CDC edition scope — https://neo4j.com/docs/cdc/current/
+- `atom:platform.cdc-retention` [memory] Tx log retention bounds CDC replay — https://neo4j.com/docs/operations-manual/current/database-internals/transaction-logs/
+- `atom:platform.sec-rbac` [c7] Fine-grained RBAC — https://neo4j.com/docs/operations-manual/current/authentication-authorization/privileges-reads/
+- `atom:platform.sec-pbac` [c7] Property-based access control — https://neo4j.com/docs/operations-manual/current/authentication-authorization/property-based-access-control/
+- `atom:platform.sec-pbac-fail-open` [c7] DENY fails open on missing property — https://neo4j.com/docs/operations-manual/current/authentication-authorization/property-based-access-control/
+- `atom:platform.sec-pbac-rel` [web] PBAC on relationships — https://neo4j.com/release-notes/database/neo4j-2025-04/
+- `atom:platform.sec-abac-user-tags` [c7] ABAC user tags — https://neo4j.com/docs/operations-manual/current/authentication-authorization/property-based-access-control/
+- `atom:platform.sec-token-passthrough` [web] Auth token passthrough — https://neo4j.com/release-notes/database/neo4j-2026-01/
+- `atom:platform.sec-tls-ciphers` [web] CBC ciphers off by default — https://neo4j.com/release-notes/database/neo4j-2025-09/
+- `atom:platform.sec-password-length` [web] Min native password 16 after next LTS — https://neo4j.com/release-notes/database/neo4j-2026-10-0/
+- `atom:platform.ops-backup-diff` [web] Differential backup parent preference — https://neo4j.com/release-notes/database/neo4j-2025-04/
+- `atom:platform.ops-backup-resolution` [web] Backup remote address resolution — https://neo4j.com/release-notes/database/neo4j-2025-09/
+- `atom:platform.ops-backup-metadata-filter` [web] Backup metadata by user id — https://neo4j.com/release-notes/database/neo4j-2025-10/
+- `atom:platform.ops-check-backup` [web] Consistency check of backup/dump — https://neo4j.com/release-notes/database/neo4j-2025-09/
+- `atom:platform.ops-metrics-deny` [web] server.metrics.deny_filter — https://neo4j.com/release-notes/database/neo4j-2025-10/
+- `atom:platform.ops-metrics-rollback` [web] Transaction rollback metric — https://neo4j.com/release-notes/database/neo4j-2026-01/
+- `atom:platform.ops-query-log` [memory] Query logging — https://neo4j.com/docs/operations-manual/current/monitoring/logging/
+- `atom:platform.ops-triggers` [memory] Triggers — https://neo4j.com/docs/operations-manual/current/
+- `atom:platform.ops-clustering` [memory] Clustering servers/primaries/secondaries — https://neo4j.com/docs/operations-manual/current/clustering/
+- `atom:platform.ops-raft-cache-deprecation` [web] Raft in-flight cache settings deprecated — https://neo4j.com/release-notes/database/neo4j-2026-07/
+- `atom:platform.ops-os-deprecations` [c7] OS support changes — https://neo4j.com/docs/operations-manual/current/deprecations/
+- `atom:platform.cypher-25-group-by` [web] Cypher 25 GROUP BY and cardinality() — https://neo4j.com/release-notes/database/neo4j-2026-07/
+- `atom:platform.cypher-25-map-merge` [web] Cypher 25 map merge with + — https://neo4j.com/release-notes/database/neo4j-2026-10-0/
+- `atom:platform.aura-tiers` [memory] AuraDB Free/Professional/Business Critical/VDC — https://neo4j.com/docs/aura/
+- `atom:platform.aura-graph-analytics` [memory] Aura Graph Analytics — https://neo4j.com/docs/aura/graph-analytics/
+- `atom:platform.aura-api` [memory] Aura API — https://neo4j.com/docs/aura/platform/api/overview/
+- `atom:platform.aura-agent` [memory-unverified] Aura Agent — https://neo4j.com/docs/aura/
+- `atom:platform.aura-db-release-notes` [web-title] Aura monthly DB release notes — https://neo4j.com/release-notes/aura/release-notes-neo4j-aura-database-january-2026/
+- `atom:platform.conn-kafka` [memory] Neo4j Connector for Kafka — https://neo4j.com/docs/kafka/
+- `atom:platform.conn-spark` [memory] Neo4j Connector for Apache Spark — https://neo4j.com/docs/spark/
+- `atom:platform.conn-query-api` [memory] Query API (HTTP) — https://neo4j.com/docs/query-api/current/
+- `atom:platform.conn-bolt` [web+memory] Bolt protocol versions — https://neo4j.com/docs/bolt/current/
+- `atom:platform.conn-apoc-import` [memory] APOC load/export procedures — https://neo4j.com/docs/apoc/current/
+- `atom:platform.conn-admin-import-parquet` [web] neo4j-admin import Parquet INTERVAL->Duration — https://neo4j.com/release-notes/database/neo4j-2026-07/
+- `atom:platform.edition-community-limits` [memory] Community limits — https://neo4j.com/docs/operations-manual/current/introduction/
+
+## 05-extensibility
+
+- `atom:ext.apoc-split` [-] APOC Core vs Extended packaging — https://neo4j.com/apoc/2026/installation/
+- `atom:ext.apoc-security-allowlist` [-] Procedure allowlist and unrestricted — https://neo4j.com/apoc/2026/installation/
+- `atom:ext.apoc-file-flags` [-] apoc.import/export.file.enabled — https://neo4j.com/apoc/2026/installation/
+- `atom:ext.apoc-to-cypher-migration` [-] APOC to Cypher migration policy — https://neo4j.com/docs/apoc/current/
+- `atom:ext.apoc-trigger-install` [-] apoc.trigger.install — https://neo4j.com/docs/apoc/current/overview
+- `atom:ext.apoc-trigger-drop` [-] apoc.trigger.drop / dropAll — https://neo4j.com/docs/apoc/current/overview
+- `atom:ext.apoc-trigger-start` [-] apoc.trigger.start / resume — https://neo4j.com/docs/apoc/current/overview
+- `atom:ext.apoc-trigger-phases` [-] Trigger phases and tx-data params — https://neo4j.com/docs/apoc/current/background-operations/triggers/
+- `atom:ext.apoc-periodic-iterate` [-] apoc.periodic.iterate — https://neo4j.com/docs/apoc/current/graph-updates/periodic-execution
+- `atom:ext.apoc-periodic-commit` [-] apoc.periodic.commit — https://neo4j.com/docs/apoc/current/overview
+- `atom:ext.apoc-periodic-schedule` [-] apoc.periodic.repeat/schedule/submit — https://neo4j.com/docs/apoc/current/background-operations/
+- `atom:ext.apoc-path-expandconfig` [-] apoc.path.expandConfig — https://neo4j.com/docs/apoc/current/graph-querying/expand-paths-config
+- `atom:ext.apoc-path-subgraphnodes` [-] apoc.path.subgraphNodes / subgraphAll — https://neo4j.com/docs/apoc/current/graph-querying/expand-subgraph-nodes
+- `atom:ext.apoc-path-spanningtree` [-] apoc.path.spanningTree — https://neo4j.com/docs/apoc/current/graph-querying/expand-spanning-tree
+- `atom:ext.apoc-meta-schema` [-] apoc.meta.schema / data / stats — https://neo4j.com/docs/apoc/current/schema/
+- `atom:ext.apoc-meta-typeproperties` [-] apoc.meta.nodeTypeProperties / relTypeProperties — https://neo4j.com/docs/apoc/current/schema/
+- `atom:ext.cypher-schema-visualization` [-] db.schema.visualization ghost-rel option — https://neo4j.com/release-notes/database/neo4j-2026-10/
+- `atom:ext.apoc-refactor` [-] apoc.refactor.* — https://neo4j.com/docs/apoc/current/graph-refactoring/
+- `atom:ext.apoc-export` [-] apoc.export.csv/json/cypher/graphml — https://neo4j.com/docs/apoc/current/export/
+- `atom:ext.apoc-import` [-] apoc.load.json/csv, apoc.import.* — https://neo4j.com/docs/apoc/current/import/
+- `atom:ext.apoc-virtual` [-] Virtual nodes/relationships/graphs — https://neo4j.com/docs/apoc/current/virtual/
+- `atom:ext.apoc-cypher-run` [-] apoc.cypher.run / doIt / runMany / runTimeboxed — https://neo4j.com/docs/apoc/current/cypher-execution/
+- `atom:ext.apoc-custom` [-] apoc.custom.* (Cypher-declared procedures/functions) — https://neo4j.com/docs/apoc/current/cypher-execution/
+- `atom:ext.apoc-agg` [-] apoc.agg.* aggregations — https://neo4j.com/docs/apoc/current/overview
+- `atom:ext.apoc-json-convert` [-] apoc.convert.*Json / apoc.json.path — https://neo4j.com/docs/apoc/current/overview
+- `atom:ext.java-procedure` [-] @Procedure — https://neo4j.com/docs/java-reference/current/extending-neo4j/procedures-and-functions/procedures/
+- `atom:ext.java-name-arg` [-] @Name arguments — https://neo4j.com/docs/java-reference/current/extending-neo4j/procedures-and-functions/procedures/
+- `atom:ext.java-context` [-] @Context injection — https://neo4j.com/docs/java-reference/current/extending-neo4j/procedures-and-functions/procedures/
+- `atom:ext.java-harness` [-] Neo4j Harness testing — https://neo4j.com/docs/java-reference/current/extending-neo4j/procedures-and-functions/procedures/
+- `atom:ext.java-userfunction` [-] @UserFunction — https://neo4j.com/docs/java-reference/current/extending-neo4j/procedures-and-functions/functions/
+- `atom:ext.java-aggregation` [-] User-defined aggregation functions — https://neo4j.com/docs/java-reference/current/extending-neo4j/procedures-and-functions/introduction/
+- `atom:ext.java-deploy` [-] Plugin packaging and deployment — https://neo4j.com/docs/java-reference/current/extending-neo4j/procedures-and-functions/introduction/
+- `atom:ext.java-traversal-api` [-] Traversal API — https://neo4j.com/docs/java-reference/current/
+- `atom:ext.java-tx-event-listener` [-] TransactionEventListener — https://neo4j.com/docs/java-reference/current/
+- `atom:ext.java-native-ffi` [-] JNI/Panama FFM to native Rust inside a plugin — https://neo4j.com/docs/java-reference/current/
+- `atom:ext.cypher25-in-concurrent-tx` [-] CALL IN CONCURRENT TRANSACTIONS DISJOINT BY — https://neo4j.com/release-notes/database/neo4j-2026-10/
+- `atom:ext.release-2026-10` [-] Neo4j 2026.10 bundle — https://neo4j.com/release-notes/database/neo4j-2026-10/
+- `atom:ext.query-api` [-] Query API (HTTP JSON) — https://neo4j.com/docs/query-api/current/
+- `atom:ext.query-api-tx` [-] Query API explicit transactions — https://neo4j.com/docs/query-api/current/endpoints/
+- `atom:ext.http-api-deprecated` [-] Legacy HTTP transactional API — https://neo4j.com/docs/http-api/current/
+- `atom:ext.bolt` [-] Bolt protocol — https://neo4j.com/docs/bolt/current/
+- `atom:ext.cdc-procedures` [-] db.cdc.current/earliest/query — https://neo4j.com/developer-blog/change-data-capture-cdc-ga/
+- `atom:ext.cdc-enable` [-] txLogEnrichment DIFF/FULL — https://neo4j.com/developer-blog/change-data-capture-cdc-ga/
+- `atom:ext.kafka-cdc` [-] Kafka Connector CDC source/sink — https://neo4j.com/docs/kafka/current/source/cdc/
+- `atom:ext.driver-java` [-] Official Java driver — https://neo4j.com/docs/driver-manual/current/
+- `atom:ext.driver-python` [-] Official Python driver — https://neo4j.com/developer-blog/tagged/ga
+- `atom:ext.driver-js` [-] Official JavaScript driver — https://neo4j.com/docs/driver-manual/current/
+- `atom:ext.driver-go` [-] Official Go driver — https://neo4j.com/docs/go-manual/current/install/
+- `atom:ext.driver-dotnet` [-] Official .NET driver — https://www.nuget.org/packages/Neo4j.Driver/5.26.0
+- `atom:ext.driver-jdbc` [-] Neo4j JDBC driver — https://neo4j.com/docs/driver-manual/current/
+- `atom:ext.neo4rs-stable` [-] neo4rs 0.8.0 (stable) — https://docs.rs/crate/neo4rs/latest
+- `atom:ext.neo4rs-rc` [-] neo4rs 0.9.0 release candidates — https://github.com/neo4j-labs/neo4rs/releases
+- `atom:ext.neo4rs-txn` [-] neo4rs explicit transactions and Graph clone — https://docs.rs/crate/neo4rs/latest
+- `atom:ext.rust-no-official` [-] No official Neo4j Rust driver — https://neo4j.com/videos/neo4j-live-neo4rs-a-native-rust-driver-for-neo4j/
+- `atom:ext.graphql-lib` [-] @neo4j/graphql 7 — https://neo4j.com/docs/graphql/current/
+- `atom:ext.ogm` [-] Neo4j GraphQL OGM — https://neo4j.com/docs/driver-manual/current/
+- `atom:ext.cypher-builder` [-] Cypher Builder — https://neo4j.com/docs/driver-manual/current/
+- `atom:ext.admin-import-full` [-] neo4j-admin database import full — https://neo4j.com/docs/operations-manual/current/import/full-import/
+- `atom:ext.admin-import-incremental` [-] neo4j-admin database import incremental — https://neo4j.com/docs/operations-manual/current/import/incremental-import/
+- `atom:ext.data-importer` [-] Data Importer (Workspace Import) — https://neo4j.com/docs/desktop/current/
+- `atom:ext.desktop2` [-] Neo4j Desktop 2 — https://neo4j.com/blog/news/desktop-2/
+- `atom:ext.desktop-dashboards` [-] Dashboards (Desktop/Workspace) — https://neo4j.com/docs/desktop/current/dashboards/
+- `atom:ext.browser-removal` [-] Legacy Browser removal — https://neo4j.com/release-notes/database/neo4j-2026-10/
+- `atom:ext.bloom-explore` [-] Bloom / Explore — https://neo4j.com/docs/enterprise-studio/current/tools/bloom/
+- `atom:ext.neodash` [-] NeoDash — https://neo4j.com/developer-blog/neo4j-graph-visualization-tools/
+- `atom:ext.cypher-shell` [-] Cypher Shell — https://neo4j.com/docs/operations-manual/current/neo4j-admin-neo4j-tools/
+- `atom:ext.nvl-base` [-] NVL base library — https://neo4j.com/docs/nvl/current/base-library/
+- `atom:ext.nvl-react` [-] NVL React wrappers — https://neo4j.com/docs/nvl/current/react-wrappers/
+- `atom:ext.nvl-license` [-] NVL licensing — https://neo4j.com/docs/nvl/current/
+- `atom:ext.neo4j-viz-python` [-] neo4j-viz (Python) — https://neo4j.com/docs/nvl/current/
+- `atom:ext.gds-pregel` [-] GDS Pregel API — https://neo4j.com/release-notes/database/neo4j-2026-10/
+- `atom:ext.abac-user-tags` [-] abac.native.user_tags() in access rules — https://neo4j.com/release-notes/database/neo4j-2026-10/
+
+## 06-frontier
+
+- `atom:frontier.blumenfeld-talk` [-] Make Your AI Agents Predictable With Graph Engineering (Blumenfeld, AI Engineer) — https://www.sean-weldon.com/blog/2026-11-05-make-your-ai-agents-predictable-with-graph-engineering-zachary-blumenfeld-neo4j
+- `atom:frontier.neo4j-live-graph-eng` [-] Neo4j Live: Graph Engineering, Making Agent Workflows Repeatable — https://neo4j.com/videos/neo4j-live-graph-engineering-making-agent-workflows-repeatable/
+- `atom:frontier.aip-paper` [-] AIP: graph representation for learning and governing agent skills — https://arxiv.org/abs/2606.04781
+- `atom:frontier.aip-repo` [-] zach-blumenfeld/aip executor library — https://github.com/zach-blumenfeld/aip
+- `atom:frontier.loan-bench-demo` [-] Loan benchmark demo (Rosa's Bakery loan approval) — https://github.com/zach-blumenfeld/graph-memory-system-one-demo
+- `atom:frontier.nams-skill-distill` [-] From Agent Memory to Portable Skills (NAMS distiller) — https://neo4j.com/?p=427335
+- `atom:frontier.decision-traces` [-] Context graph decision traces — https://neo4j.com/blog/agentic-ai/context-graph-decision-traces/
+- `atom:frontier.create-context-graph` [-] neo4j-labs/create-context-graph — https://neo4j.com/blog/genai/introducing-create-context-graph/
+- `atom:frontier.neo4j-agent-memory` [-] neo4j-agent-memory package / NAMS — https://neo4j.com/?p=427335
+- `atom:frontier.context-engine` [-] Neo4j Context Engine — https://neo4j.com/blog/news/neo4j-context-engine/
+- `atom:frontier.context-eng-tools` [-] Best tools for context engineering (Neo4j blog) — https://neo4j.com/blog/agentic-ai/context-engineering-tools/
+- `atom:frontier.road-to-nodes` [-] Road to NODES 2026: Actionable Knowledge With Context Graphs and Agent Memory — https://neo4j.com/videos/road-to-nodes-2026-actionable-knowledge-with-context-graphs-agent-memory/
+- `atom:frontier.skilldag` [-] SkillDAG: self-evolving typed skill graphs — https://arxiv.org/pdf/2606.03056
+- `atom:frontier.skillrae` [-] SkillRAE: skill-based context compilation — https://arxiv.org/pdf/2605.10114
+- `atom:frontier.ssl-skills` [-] Scheduling-Structural-Logical representation for skills — https://arxiv.org/abs/2604.24026
+- `atom:frontier.agentgraph26` [-] VLDB 2026 Agents+Graphs workshop paper — https://www.vldb.org/2026/Workshops/VLDB-Workshops-2026/Agents+Graphs/AgentGraph26-4.pdf
+- `atom:frontier.knowledge-sheaves` [-] Knowledge Sheaves (Gebhart, Hansen, Schrater) — https://arxiv.org/abs/2110.03789v2
+- `atom:frontier.knowledge-sheaves-pmlr` [-] Knowledge Sheaves at AISTATS 2023 (PMLR v206) — https://proceedings.mlr.press/v206/gebhart23a.html
+- `atom:frontier.sheaf-feature-propagation` [-] Feature Propagation on KGs using Cellular Sheaves (Cobb, Gebhart) — https://arxiv.org/abs/2309.03773v2
+- `atom:frontier.neural-sheaf-diffusion` [-] Neural Sheaf Diffusion (Bodnar et al.) — https://arxiv.org/abs/2202.04579v4
+- `atom:frontier.poly-nsd` [-] Polynomial Neural Sheaf Diffusion — https://arxiv.org/pdf/2512.00242
+- `atom:frontier.sheaves-higher-dim` [-] Cellular Sheaves on Higher-Dimensional Structures — https://arxiv.org/html/2505.23993v3
+- `atom:frontier.discourse-sheaves` [-] Opinion Dynamics on Discourse Sheaves (Hansen, Ghrist) — https://arxiv.org/pdf/2005.12798
+- `atom:frontier.spectral-sheaves` [-] Toward a spectral theory of cellular sheaves (Hansen, Ghrist) — https://link.springer.com/article/10.1007/s41468-019-00038-7
+- `atom:frontier.selective-adaptation-sheaves` [-] Selective Adaptation of Beliefs and Communication on Cellular Sheaves — https://arxiv.org/pdf/2601.22431
+- `atom:frontier.sheaf-llm-inconsistency` [-] Inconsistency detection using LLMs and sheaves (Huntsman et al.) — https://arxiv.org/abs/2401.16713
+- `atom:frontier.sheaf-guarded-updates` [-] Sheaf-Guarded Updates (Volk, ICML 2026) — https://icml.cc/virtual/2026/82604
+- `atom:frontier.holograph` [-] HOLOGRAPH: active causal discovery via sheaf theory — https://arxiv.org/html/2512.24478v1
+- `atom:frontier.sheaf-marl-prospectus` [-] Applied Sheaf Theory for Multi-Agent AI: a Prospectus — https://arxiv.org/pdf/2504.17700
+- `atom:frontier.sheaf-admm` [-] Learning Multi-Agent Coordination via Sheaf-ADMM — https://arxiv.org/pdf/2605.31005
+- `atom:frontier.sheaf-strategic-mas` [-] A Sheaf Framework for Strategic Multi-Agent Systems — https://arxiv.org/pdf/2606.01663
+- `atom:frontier.sheaf-planning` [-] Sheaf-Theoretic Planning for Resilient Multi-Agent Systems — https://arxiv.org/pdf/2605.01879
+- `atom:frontier.subsume-sheaf-rs` [-] subsume crate sheaf.rs — https://docs.rs/subsume/latest/src/subsume/sheaf.rs.html
+- `atom:frontier.apg` [-] Algebraic Property Graphs (Shinavier, Wisnesky) — https://arxiv.org/pdf/1909.04881
+- `atom:frontier.functorial-data-migration` [-] Functorial Data Migration (Spivak) — https://arxiv.org/abs/1009.1166
+- `atom:frontier.algebraic-data-integration` [-] Algebraic Data Integration (Schultz, Spivak, Wisnesky) — https://arxiv.org/abs/1503.03571
+- `atom:frontier.cql-conexus` [-] CQL / Conexus — https://arxiv.org/pdf/1909.04881
+- `atom:frontier.acsets` [-] ACSets: attributed C-sets (Patterson, Lynch, Fairbanks) — https://arxiv.org/abs/2106.04703
+- `atom:frontier.operadic-dyn-systems` [-] Operadic Modeling of Dynamical Systems (Libkind et al.) — https://arxiv.org/abs/2105.12282
+- `atom:frontier.acsets-jl` [-] ACSets.jl implementation — https://github.com/aviatesk/ACSets.jl
+- `atom:frontier.mgql` [-] MGQL: executable small-step semantics of GQL — https://arxiv.org/pdf/2608.24565
+- `atom:frontier.pg-schema` [-] PG-Schema: Schemas for Property Graphs — https://arxiv.org/abs/2211.10962
+- `atom:frontier.pg-keys` [-] PG-Keys: Keys for Property Graphs — https://ldbcouncil.org/docs/papers/pg-keys.pdf
+- `atom:frontier.gql-39075` [-] GQL ISO/IEC 39075:2024 — https://arxiv.org/abs/2211.10962
+- `atom:frontier.neo4j-constraints` [-] Neo4j constraints and graph types — https://neo4j.com/docs/
+- `atom:frontier.no-neo4j-sheaf-repo` [-] Neo4j plus sheaf / category theory repos (negative result) — https://github.com/aviatesk/ACSets.jl
+- `atom:frontier.ws-cohomology-gate` [-] Sheaf-cohomology consistency gate over a Neo4j context graph — https://icml.cc/virtual/2026/82604
+- `atom:frontier.ws-operadic-skills` [-] Operadic composition of graph-compiled skills with type-checked wiring — https://arxiv.org/abs/2105.12282
+- `atom:frontier.ws-harmonic-trace` [-] Harmonic extension to fill missing decision context — https://arxiv.org/abs/2309.03773v2
+- `atom:frontier.ws-obstruction-report` [-] Obstruction classes as explainable conflict reports — https://icml.cc/virtual/2026/82604
+- `atom:frontier.ws-schema-to-sheaf` [-] PG-Schema compiled into a sheaf — https://arxiv.org/abs/2211.10962
+- `atom:frontier.ws-functorial-skill-migration` [-] Functorial migration of skill and trace graphs across runtimes — https://arxiv.org/pdf/1909.04881
+- `atom:frontier.ws-drift-cohomology` [-] Run-versus-procedure drift as sheaf gap — https://neo4j.com/?p=427335
+- `atom:frontier.ws-consistent-precedent` [-] Sheaf-consistent precedent retrieval — https://neo4j.com/blog/agentic-ai/context-graph-decision-traces/

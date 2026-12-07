@@ -1,0 +1,33 @@
+name: sheaf-chrono
+on:
+  push: { paths: ["rust/**", "neo4j/v2/**", "neo4j/ledger/**", ".github/workflows/sheaf-chrono.yml"] }
+  pull_request: { paths: ["rust/**", "neo4j/v2/**", "neo4j/ledger/**"] }
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: sheaf-products }
+      # sheaf-core is the test oracle (dev-dependency) and is read-only: checked out beside, never modified
+      - uses: actions/checkout@v4
+        with: { repository: manutej/sheaf-core, path: sheaf-core }
+      - uses: dtolnay/rust-toolchain@stable
+        with: { components: "clippy, rustfmt" }
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: "sheaf-products/rust/sheaf-chrono -> target" }
+      - name: format
+        working-directory: sheaf-products/rust/sheaf-chrono
+        run: cargo fmt --check
+      - name: clippy (zero warnings)
+        working-directory: sheaf-products/rust/sheaf-chrono
+        run: cargo clippy --release --all-targets -- -D warnings
+      - name: laws (68 named spec tests + review regressions)
+        working-directory: sheaf-products/rust/sheaf-chrono
+        run: cargo test --release
+      - name: spec self-consistency (K1–K9)
+        working-directory: sheaf-products/rust/sheaf-chrono
+        run: cargo run --release -- spec-check ../../neo4j/v2/spec.json ../../neo4j/ledger/ledger.jsonl tests ../../../sheaf-core
+      - name: v1 crate
+        working-directory: sheaf-products/rust/sheaf-graph
+        run: cargo test --release

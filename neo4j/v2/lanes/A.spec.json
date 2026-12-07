@@ -1,0 +1,14 @@
+{
+  "nodes": [
+    {"id": "A", "name": "overlay", "signature": "Log × Schema × V* → Overlay (sheaf-overlay/v1) → {viewer html, Cypher}", "parent": "1", "status": "executed"},
+    {"id": "A.bundle", "name": "overlay bundle", "signature": "Log × Schema × V* → {instants, frames[v, graph, AuditV2], claims[Claim + subject, attr, vf, vt]}", "parent": "A", "status": "executed"},
+    {"id": "A.viewer", "name": "overlay viewer", "signature": "Overlay → single-file HTML (inline SVG/JS, valid-time slider, numbered steps, provenance card)", "parent": "A", "status": "executed"},
+    {"id": "A.neo4j", "name": "overlay writeback", "signature": "Overlay × V × run → Cypher (MERGE/SET only, Sheaf*/SHEAF_*/sheaf_* namespace)", "parent": "A", "status": "executed"}
+  ],
+  "laws": [
+    {"id": "A-FAITHFUL", "level": "local", "scope": "A.bundle", "statement": "Every frames[i].audit equals audit::audit(as_of(L, v, head, Accepted)) byte-for-byte (body()); every node and relationship of frames[i].graph is in that as_of graph and the counts agree; every quarantined fact of the log is a claim of the bundle (never dropped); the bundle is a deterministic function of (log, schema, instants). Domain: the loan demo log (import, delta-bad quarantined, delta-fix).", "tier": "R", "test": "law_a_overlay_faithful", "witness": [], "ledger": []},
+    {"id": "A-PROVENANCE", "level": "local", "scope": "A.bundle", "statement": "Every conflict (with its witness pair), contest, fill and listed claim of the bundle resolves to at least one fact id present in the log with a non-empty agent and source.", "tier": "R", "test": "law_a_marks_have_provenance", "witness": [], "ledger": []},
+    {"id": "A-CYPHER", "level": "local", "scope": "A.neo4j", "statement": "The writeback creates only labels and relationship types prefixed Sheaf / SHEAF_, sets only sheaf_* properties on domain nodes, contains no CREATE, opens with the DETACH DELETE of the previous overlay run, and cypher(o, v, r) == cypher(o, v, r); a hostile id (backtick, quote, newline) appears only as its lit_str literal, which parses back to itself; an instant without a frame is refused.", "tier": "R", "test": "law_a_cypher_namespaced_idempotent", "witness": [], "ledger": []},
+    {"id": "A-SLIDER", "level": "local", "scope": "A.viewer", "statement": "instants is sorted, deduplicated and equals view::breakpoints capped at SWEEP_CAP (32); there is one frame per instant, in order; the generated viewer has the marker replaced and loads no external script.", "tier": "R", "test": "law_a_slider_total", "witness": [], "ledger": []}
+  ]
+}

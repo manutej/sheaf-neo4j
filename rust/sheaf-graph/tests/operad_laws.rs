@@ -9,7 +9,7 @@ fn holes(f: &Skill) -> Vec<String> { f.steps.iter().map(|s| s.id.clone()).collec
 #[test]
 fn domain_is_well_typed_and_nontrivial() {
     let d = common::domain();
-    assert!(d.len() > 100, "domain too small: {}", d.len());
+    assert_eq!(d.len(), 498, "unexpected domain size: {}", d.len());
     for s in &d { assert!(s.check().is_empty(), "{:?}: {:?}", s, s.check()); }
     eprintln!("X domain: {} skills", d.len());
 }
@@ -24,7 +24,8 @@ fn o2_o3_closure_and_interface_exhaustive() {
         }
     } } }
     eprintln!("O2/O3: {ok} compositions built, {refused} refused (all refusals were interface mismatches)");
-    assert!(ok > 0 && refused > 0);
+    assert_eq!(ok, 13_340);
+    assert_eq!(refused, 444_820);
 }
 
 #[test]
@@ -54,7 +55,7 @@ fn o5_associativity_exhaustive() {
         assert_eq!(left.normal(), right.normal(), "assoc {} ∘{h} ({} ∘{k} {})", f.name, g.name, k2.name);
         n += 1;
     } } } } }
-    eprintln!("O5: {n} triples"); assert!(n > 1000);
+    eprintln!("O5: {n} triples"); assert_eq!(n, 346_840);
 }
 
 #[test]
@@ -68,7 +69,7 @@ fn o6_interchange_exhaustive() {
             assert_eq!(a.normal(), b.normal()); n += 1;
         } }
     }
-    eprintln!("O6: {n} pairs"); assert!(n > 1000);
+    eprintln!("O6: {n} pairs"); assert_eq!(n, 90_828);
 }
 
 #[test]
@@ -82,7 +83,7 @@ fn k2_bridge_law_exhaustive_through_the_core() {
         let b = cohomology(&glue(f, &h, g, &types)).unwrap();
         assert_eq!(a, b, "K2 fails for {} ∘_{h} {}", f.name, g.name); n += 1;
     } } }
-    eprintln!("K2: {n} compositions checked through sheaf-core"); assert!(n > 100);
+    eprintln!("K2: {n} compositions checked through sheaf-core"); assert_eq!(n, 13_340);
 }
 
 #[test]

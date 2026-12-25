@@ -280,7 +280,7 @@ fn law_obs_pair_omega_is_chebyshev_distance() {
 fn law_obs_mono_insertions_never_lower() {
     let cases = d_sheaf();
     assert_eq!(cases.len(), 34_698);
-    let n: usize = cases
+    let (case_count, n): (usize, usize) = cases
         .par_iter()
         .map(|cs| {
             let (bb, br) = results(cs);
@@ -366,10 +366,12 @@ fn law_obs_mono_insertions_never_lower() {
                     );
                 }
             }
-            ins.len()
+            (1usize, ins.len())
         })
-        .sum();
-    eprintln!("OBS-MONO: {n} insertions over 34,698 cases");
+        .reduce(|| (0, 0), |a, b| (a.0 + b.0, a.1 + b.1));
+    eprintln!("OBS-MONO: {n} insertions over {case_count} cases");
+    assert_eq!(case_count, 34_698);
+    assert_eq!(n, 2_335_140);
 }
 #[test]
 fn law_obs_len_length_free() {

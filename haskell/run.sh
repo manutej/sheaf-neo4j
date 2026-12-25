@@ -22,5 +22,5 @@ echo "H-ONLY: $(echo $honly | tr '\n' ' ')"
 # (3) bridge A
 "$B/bridge" > "$B/hs.out"
 (cd ../bend && timeout 600 bend PROOF.bend 2>/dev/null) | grep -E '^(memory|memory_ok|agents|agents_ok|decode|fill|diff_new):' > "$B/bend.out"
-if diff -u "$B/bend.out" "$B/hs.out" > "$B/bridge.diff"; then echo "BRIDGE-A: identical ($(wc -l < "$B/hs.out") lines)"; else echo "BRIDGE-A: DIFFERS"; cat "$B/bridge.diff"; fail=1; fi
+./check_bridge.sh "$B/bend.out" "$B/hs.out" "$B/bridge.diff" || fail=1
 exit $fail

@@ -1,18 +1,93 @@
 #!/usr/bin/env bash
 # Layer-0 mutation gate. A mutant counts only if the mutated Sheaf.bend still TYPECHECKS on its own (else MALFORMED:
-# the gate cannot tell "a law killed it" from "garbage"); it is KILLED iff PROOF.bend then fails. Equivalent mutants are
-# listed separately and must survive. Exit 1 on any survivor among the non-equivalent set or any malformed mutant.
+# the gate cannot tell "a law killed it" from "garbage"); it is KILLED only when PROOF.bend prints an explicit proof
+# failure (`SOME PROOFS FAIL`). Equivalent mutants are listed separately and must survive (`ALL PROOFS CHECK`).
+# Timeouts, crashes, a missing prover, or any run that prints neither success nor proof failure are ERRORS (exit 1),
+# never kills. Exit 1 on any survivor among the non-equivalent set, any malformed mutant, or any prover error.
 # (Known limit, recorded: a kill is detected by proof-script breakage; a kill that no law semantically forbids can hide
 # behind a literal in a proof. Reviewers found one such case — fixed by L17; the matrix is regenerated from this run.)
 set -uo pipefail
-cd "$(dirname "$0")"; W="${1:-$(mktemp -d)}"; fail=0
-run_mut() { local name=$1 sedexpr=$2 expect=${3:-KILLED} d="$W/$1"; mkdir -p "$d"; cp Sheaf.bend LAWS.bend PROOF.bend "$d/"; sed -i "$sedexpr" "$d/Sheaf.bend"
+cd "$(dirname "$0")"
+W="${1:-$(mktemp -d)}"
+fail=0
+BEND_BIN="${BEND:-bend}"
+TIMEOUT="${MUTATE_TIMEOUT:-300}"
+
+if ! command -v "$BEND_BIN" >/dev/null 2>&1 && [ ! -x "$BEND_BIN" ]; then
+  echo "ERROR: prover missing ($BEND_BIN not found)"
+  exit 1
+fi
+
+# Run the prover; sets BEND_RC and BEND_OUT. Does not treat a non-zero status as a kill.
+run_bend() {
+  local dir=$1 file=$2 tmp
+  tmp=$(mktemp)
+  (cd "$dir" && timeout "$TIMEOUT" "$BEND_BIN" "$file" --check-only) >"$tmp" 2>&1
+  BEND_RC=$?
+  BEND_OUT=$(cat "$tmp")
+  rm -f "$tmp"
+}
+
+# Timeouts, crashes, missing prover, or output with neither explicit success nor explicit proof failure.
+prover_error() {
+  local rc=$1 out=$2
+  if [ "$rc" -eq 124 ] || [ "$rc" -eq 137 ]; then echo "timed out"; return 0; fi
+  if [ "$rc" -eq 127 ]; then echo "prover missing"; return 0; fi
+  if [ "$rc" -ge 128 ]; then echo "prover crashed rc=$rc"; return 0; fi
+  if ! grep -qE 'ALL PROOFS CHECK|SOME PROOFS FAIL' <<<"$out"; then
+    echo "no explicit proof result rc=$rc"
+    return 0
+  fi
+  return 1
+}
+
+run_mut() {
+  local name=$1 sedexpr=$2 expect=${3:-KILLED} d="$W/$1"
+  mkdir -p "$d"
+  cp Sheaf.bend LAWS.bend PROOF.bend "$d/"
+  sed -i "$sedexpr" "$d/Sheaf.bend"
   if cmp -s Sheaf.bend "$d/Sheaf.bend"; then echo "$name: NOT APPLIED"; fail=1; return; fi
-  local tc; tc=$( (cd "$d" && timeout 300 bend Sheaf.bend --check-only 2>&1 || true) | tail -1)
-  case "$tc" in *verdict*) ;; *) echo "$name: MALFORMED (mutant does not typecheck)"; fail=1; return;; esac
-  local out; out=$( (cd "$d" && timeout 300 bend PROOF.bend --check-only 2>&1 || true) | tail -1)
-  local got; case "$out" in *verdict*) got=SURVIVED;; *) got=KILLED;; esac
-  echo "$name: $got (expected $expect)"; [ "$got" = "$expect" ] || fail=1; }
+
+  run_bend "$d" Sheaf.bend
+  local why
+  if why=$(prover_error "$BEND_RC" "$BEND_OUT"); then
+    echo "$name: ERROR (typecheck $why)"
+    fail=1
+    return
+  fi
+  case "$BEND_OUT" in
+    *"ALL PROOFS CHECK"*) ;;
+    *"SOME PROOFS FAIL"*) echo "$name: MALFORMED (mutant does not typecheck)"; fail=1; return ;;
+    *) echo "$name: ERROR (typecheck produced no explicit proof result)"; fail=1; return ;;
+  esac
+  if [ "$BEND_RC" -ne 0 ]; then
+    echo "$name: ERROR (typecheck exited $BEND_RC without a prover crash/timeout classification)"
+    fail=1
+    return
+  fi
+
+  run_bend "$d" PROOF.bend
+  if why=$(prover_error "$BEND_RC" "$BEND_OUT"); then
+    echo "$name: ERROR (proof $why)"
+    fail=1
+    return
+  fi
+  local got
+  case "$BEND_OUT" in
+    *"ALL PROOFS CHECK"*)
+      if [ "$BEND_RC" -ne 0 ]; then
+        echo "$name: ERROR (proof printed success but exited $BEND_RC)"
+        fail=1
+        return
+      fi
+      got=SURVIVED
+      ;;
+    *"SOME PROOFS FAIL"*) got=KILLED ;;
+    *) echo "$name: ERROR (proof produced no explicit proof result)"; fail=1; return ;;
+  esac
+  echo "$name: $got (expected $expect)"
+  [ "$got" = "$expect" ] || fail=1
+}
 # --- non-equivalent mutants: must be KILLED ---------------------------------------------------------------------
 run_mut M1_flag_ge        's/  Nat.is_gt(d, 0n)/  Nat.is_ge(d, 0n)/'
 run_mut M2_level_collide  '/case Verified{}:/{n;s/6n/5n/}'

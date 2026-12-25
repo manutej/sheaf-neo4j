@@ -7,7 +7,7 @@ itself never opens a network connection (G4).
 ## 0. Build
 
 ```sh
-cd sheaf-products/rust/sheaf-graph
+cd sheaf-neo4j/rust/sheaf-graph
 cargo build --release            # links ../../../sheaf-core/crates/sheaf-cli (core read-only)
 cargo test --release             # 56 law + regression tests: ~20 s
 alias sg=$PWD/target/release/sheaf-graph

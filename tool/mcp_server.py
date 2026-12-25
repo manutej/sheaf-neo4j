@@ -1,6 +1,6 @@
 """Minimal MCP (stdio, JSON-RPC 2.0) server exposing sheaf_analyze / sheaf_extend / sheaf_explain + the adapters.
-No dependencies beyond the standard library. Run:  python -m tool.mcp_server   (from the repo root)
-Register in Claude Code: claude mcp add sheaf -- python /path/to/sheaf-products/tool/mcp_server.py
+No dependencies beyond the standard library. Run:  python3 -m tool.mcp_server   (from the repo root)
+Register in Claude Code (from the repo root): claude mcp add sheaf -- python3 -m tool.mcp_server
 """
 from __future__ import annotations
 import json, sys, traceback

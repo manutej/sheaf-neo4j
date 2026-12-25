@@ -133,7 +133,7 @@ pre{background:var(--card);border:1px solid var(--line);border-radius:10px;paddi
   <div>
     <h2>Run it</h2>
     <button class="copy" id="cp">Copy</button>
-    <pre id="cmds">cd sheaf-products/rust/sheaf-graph && cargo test --release
+    <pre id="cmds">cd sheaf-neo4j/rust/sheaf-graph && cargo test --release
 sg=target/release/sheaf-graph; F=../../neo4j/fixtures/loan
 $sg audit $F/graph.jsonl $F/schema.json --out out/
 $sg gate  $F/graph.jsonl $F/delta-bad.jsonl $F/schema.json

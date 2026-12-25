@@ -7,6 +7,19 @@ import json, random, sys, os, time
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from tool import sheaf_tool as st, adapters as ad
 
+# Explicit expected verdicts (and planted-fault hits). The gate compares the run against this table and exits 1
+# on any mismatch: a hit flag alone is not enough, because attribution can stay true after the verdict is forced.
+EXPECTED: dict = {
+    "uc1a_memory_status_audit": {"verdict": "local", "hit": True},
+    "uc1b_memory_pairwise_cycle": {"verdict": "mixed", "hit": True},
+    "uc2a_reconcile_node_data": {"verdict": "local", "hit": True},
+    "uc2b_reconcile_delta_cochain": {"verdict": "mixed", "hit": True},
+    "uc3_agents_circular_claims": {"verdict": "mixed", "hit": True},
+    "uc3_agents_control_consistent": {"verdict": "local", "hit": True},
+    "uc5_schema_mapping": {"broken_verdict": "local", "hit": True},
+    "uc6_translation_loop": {"verdict": "mixed", "hit": True},
+}
+
 R: dict = {}
 def rec(name, rep, planted: list[str], hit_from: str, extra=None):
     v = rep["verdict"]
@@ -149,9 +162,29 @@ def uc6():
     rep = st.sheaf_analyze(ad.translation_spec(langs, 2, hops))
     rec("uc6_translation_loop", rep, ["en->es", "es->fr", "fr->en"], "top_edges")
 
+def check_expected(results: dict) -> list[str]:
+    mismatches: list[str] = []
+    for name, exp in EXPECTED.items():
+        got = results.get(name)
+        if not isinstance(got, dict):
+            mismatches.append(f"{name}: missing from results")
+            continue
+        for key, want in exp.items():
+            have = got.get(key)
+            if have != want:
+                mismatches.append(f"{name}: {key} expected {want!r} got {have!r}")
+    return mismatches
+
 if __name__ == "__main__":
     t0 = time.time()
     uc1(); uc1b(); uc2(); uc3(); uc5(); uc6()
     R["_total_wall_s"] = round(time.time() - t0, 2)
     json.dump(R, open(os.path.join(os.path.dirname(__file__), "results.json"), "w"), indent=1, sort_keys=True)
     print("total", R["_total_wall_s"], "s ->", os.path.join(os.path.dirname(__file__), "results.json"))
+    mismatches = check_expected(R)
+    if mismatches:
+        print("GATE FAIL: results do not match the expected-results table")
+        for line in mismatches:
+            print(" ", line)
+        sys.exit(1)
+    print("GATE OK: verdicts match expected-results table")

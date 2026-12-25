@@ -6,6 +6,7 @@ from __future__ import annotations
 import json, sys, traceback
 from . import sheaf_tool as st
 from . import adapters as ad
+from . import memory_audit as ma
 
 TOOLS = [
     {"name": "sheaf_analyze", "description": "Certified sheaf consistency report for a frontier-sheaf/v1 spec: H0, Hodge split (exact vs harmonic), per-edge discord, suspect nodes, nulls, verdict.",
@@ -14,7 +15,7 @@ TOOLS = [
      "inputSchema": {"type": "object", "properties": {"spec": {"type": "object"}, "boundary": {"type": "array", "items": {"type": "object", "properties": {"node": {"type": "string"}, "value": {"type": "array", "items": {"type": "number"}}}}}}, "required": ["spec", "boundary"]}},
     {"name": "sheaf_explain", "description": "Plain-language findings for a report produced by sheaf_analyze / sheaf_extend.",
      "inputSchema": {"type": "object", "properties": {"report": {"type": "object"}}, "required": ["report"]}},
-    {"name": "sheaf_memory_audit", "description": "Memory/knowledge-base integrity audit: nodes {id,kind,status,assertive}, edges {u,v,type in related|same_slug|about|logged|claim_of}. Returns flagged edges + verdict.",
+    {"name": "sheaf_memory_audit", "description": "Memory/knowledge-base integrity audit: nodes {id,kind,status,assertive}, edges {u,v,type in related|same_slug|about|logged|claim_of}. Returns every flagged edge + verdict.",
      "inputSchema": {"type": "object", "properties": {"nodes": {"type": "array"}, "edges": {"type": "array"}}, "required": ["nodes", "edges"]}},
     {"name": "sheaf_reconcile", "description": "Multi-system reconciliation: records {id: {field: value}}, links {u,v,fields,scale_u,scale_v}. Returns which records/links disagree and whether disagreement is local or cyclic.",
      "inputSchema": {"type": "object", "properties": {"records": {"type": "object"}, "links": {"type": "array"}}, "required": ["records", "links"]}},
@@ -27,7 +28,11 @@ def call(name: str, a: dict):
     if name == "sheaf_extend": return st.sheaf_extend(a["spec"], [(b["node"], b["value"]) for b in a["boundary"]])
     if name == "sheaf_explain": return {"text": st.sheaf_explain(a["report"])}
     if name == "sheaf_memory_audit":
-        r = st.sheaf_analyze(ad.memory_spec(a["nodes"], a["edges"])); return {"verdict": r["verdict"], "flags": ad.memory_findings(r), "explain": st.sheaf_explain(r)}
+        c = {"nodes": a.get("nodes"), "edges": a.get("edges")}
+        if "ingest_errors" in a: c["ingest_errors"] = a["ingest_errors"]
+        errs = ma.validate_corpus(c)
+        if errs: raise ValueError("corpus invalid: " + "; ".join(errs[:20]))
+        r = ma.run(c); return {"verdict": r["report"]["verdict"], "flags": r["flags"], "explain": st.sheaf_explain(r["report"])}
     if name == "sheaf_reconcile":
         r = st.sheaf_analyze(ad.reconciliation_spec(a["records"], a["links"])); return {"verdict": r["verdict"], "edges_by_discord": r["edges_by_discord"], "explain": st.sheaf_explain(r)}
     if name == "sheaf_agents_consensus":

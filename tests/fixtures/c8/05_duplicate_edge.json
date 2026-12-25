@@ -1,0 +1,10 @@
+{
+  "nodes": [
+    {"id": "s1", "kind": "source", "status": "verified"},
+    {"id": "s2", "kind": "source", "status": "refuted"}
+  ],
+  "edges": [
+    {"u": "s1", "v": "s2", "type": "related"},
+    {"u": "s1", "v": "s2", "type": "related"}
+  ]
+}

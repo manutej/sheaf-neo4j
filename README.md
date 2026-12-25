@@ -139,6 +139,7 @@ Python reference CLI (`tool/memory_audit.py`; exits `2` when new flags appear vs
 ```sh
 SHEAF_BIN=../sheaf-core/target/release/sheaf python3 -m tool.memory_audit run experiments/corpus/sample-wiki --out /tmp/sheaf-audit-py --selftest
 SHEAF_BIN=../sheaf-core/target/release/sheaf python3 -m tool.memory_audit run experiments/corpus/sample-wiki --out /tmp/sheaf-audit-py --baseline experiments/corpus/sample-wiki-baseline/audit.json
+python -m unittest tests.test_memory_audit                        # a misspelt parent, "assertive: true", and the MCP tool against the auditor
 ```
 
 ## Use as a tool (CLI + MCP)

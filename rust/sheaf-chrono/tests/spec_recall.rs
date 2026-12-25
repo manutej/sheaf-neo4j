@@ -347,7 +347,8 @@ fn law_if_audit_recall_tag_is_a_projection_of_the_audit() {
             }
         }
     }
-    assert!(n > 100);
+    eprintln!("IF-AUDIT: {n} projections");
+    assert_eq!(n, 426);
 }
 #[test]
 fn law_g_nofww_reading_is_symmetric_in_arrival() {

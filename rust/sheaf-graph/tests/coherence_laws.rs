@@ -127,7 +127,7 @@ fn grouping_invariance_exhaustive() {
             cases += 1;
         }
     } }
-    eprintln!("C3: {cases} cases"); assert!(cases > 1000);
+    eprintln!("C3: {cases} cases"); assert_eq!(cases, 4_512);
 }
 
 // ---------- 1.4 fill ----------

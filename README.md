@@ -22,7 +22,7 @@ studio/        index.html — Studio v0, renders any frontier-sheaf/report-v1 (s
 1. `bend bend/PROOF.bend` — must print `ALL PROOFS CHECK` (no law open).
 2. `bend bend/PROOF.bend --verdict` — the Lean-formalised kernel must agree.
 3. `python -m experiments.contract_exhaustive` — the proven detection contract (L8–L10) equals the Rust core on all 210 cases.
-4. `python -m experiments.differential` — the Python adapters equal the proven Bend encoders/decoder on all inputs.
+4. `python -m experiments.differential` — the Python adapters match the proven Bend encoders on the concrete fixtures and match the Bend decoder on the raw experiment reports plus 360 seeded random/boundary inputs.
 5. `python -m experiments.run_all` — every planted fault is still recalled; verdicts unchanged.
 6. In sheaf-core: `cargo test --release --workspace` (70/70) and the contract hash `7128f2b4…6de` unchanged.
 

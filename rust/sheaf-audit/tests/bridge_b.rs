@@ -61,3 +61,52 @@ fn diff_demo_matches_bend() {
     let b = |x: bool| if x { "True" } else { "False" };
     assert_eq!(format!("diff_new:{},{},{}", new.len(), b(subset), b(disjoint)), BEND_DIFF);
 }
+
+#[test]
+fn bend_table_matches_rust_levels() {
+    use std::collections::BTreeMap;
+    use std::path::PathBuf;
+    let home = std::env::var("HOME").unwrap_or_default();
+    let bend = std::env::var("BEND")
+        .ok()
+        .filter(|p| std::path::Path::new(p).exists())
+        .or_else(|| {
+            [
+                format!("{home}/.bend/bin/bend"),
+                format!("{home}/.local/bin/bend"),
+                "bend".to_string(),
+            ]
+            .into_iter()
+            .find(|p| p == "bend" || std::path::Path::new(p).exists())
+        })
+        .expect("bend binary not found");
+    let prog = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../bend/print_table.bend");
+    let out = std::process::Command::new(&bend)
+        .arg(&prog)
+        .output()
+        .unwrap_or_else(|e| panic!("failed to run bend ({bend}): {e}"));
+    assert!(
+        out.status.success(),
+        "bend failed on {}: {}",
+        prog.display(),
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    let mut levels = BTreeMap::new();
+    let mut assert_levels = BTreeMap::new();
+    for line in stdout.lines() {
+        if let Some(rest) = line.strip_prefix("level:") {
+            let (k, v) = rest.split_once('=').unwrap();
+            levels.insert(k.trim().to_string(), v.trim().parse::<u64>().unwrap());
+        } else if let Some(rest) = line.strip_prefix("assert_level:") {
+            let (k, v) = rest.split_once('=').unwrap();
+            assert_levels.insert(k.trim().parse::<u8>().unwrap(), v.trim().parse::<u64>().unwrap());
+        }
+    }
+    assert_eq!(levels.len(), 7, "expected 7 status levels from Bend, got {levels:?}");
+    for s in Status::ALL {
+        assert_eq!(s.level(), levels[s.name()], "Rust Status::level differs from Bend for {}", s.name());
+    }
+    assert_eq!(detect::assert_level(true), assert_levels[&1], "Rust assert_level(true) differs from Bend");
+    assert_eq!(detect::assert_level(false), assert_levels[&0], "Rust assert_level(false) differs from Bend");
+}

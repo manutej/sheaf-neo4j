@@ -29,3 +29,4 @@ sheaf-cli = { path = "../../../sheaf-core/crates/sheaf-cli" }
 
 [profile.release]
 debug = false
+overflow-checks = true

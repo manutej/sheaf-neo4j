@@ -9,6 +9,7 @@ use serde::Serialize;
 use sheaf_cli::report::Report;
 
 pub const FORMAT: &str = "sheaf-memory-audit/v2";
+pub const FORMAT_V1: &str = "sheaf-memory-audit/v1";
 
 #[derive(Debug, Clone, Serialize)]
 pub struct Audit {
@@ -52,7 +53,14 @@ pub fn record(c: &Corpus, seed: u64, rep: &Report, flags: Flags, verdict: Verdic
 
 /// The subset of an audit a diff needs (what we read back from a baseline audit.json).
 #[derive(Debug, Clone, serde::Deserialize)]
-pub struct AuditHead { pub format: String, pub rule_hash: String, pub corpus_sha256: String, pub h0: usize, pub flags: Flags }
+pub struct AuditHead {
+    pub format: String,
+    #[serde(default)]
+    pub rule_hash: Option<String>,
+    pub corpus_sha256: String,
+    pub h0: usize,
+    pub flags: Flags,
+}
 
 pub fn read_baseline(path: &std::path::Path) -> Result<AuditHead, String> {
     let t = std::fs::read_to_string(path).map_err(|e| format!("read baseline {}: {e}", path.display()))?;

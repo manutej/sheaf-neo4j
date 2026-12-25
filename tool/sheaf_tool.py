@@ -11,7 +11,7 @@ exactly as a human would call it. The verdict rules in `verdict()` are the one p
 mirrored in ../bend/Sheaf.bend (Verdict / decode) and checked against it by experiments/differential.py.
 """
 from __future__ import annotations
-import json, os, subprocess, tempfile, shutil, time
+import json, math, os, subprocess, tempfile, shutil, time
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -89,32 +89,50 @@ def sheaf_extend(spec: dict | Spec, boundary: list[tuple[str, list[float]]]) -> 
 EPS = 1e-12
 HARM_MIN = 0.05
 
+def _finite_number(v: Any) -> float | None:
+    if isinstance(v, bool) or not isinstance(v, (int, float)):
+        return None
+    f = float(v)
+    return f if math.isfinite(f) else None
+
 def verdict(rep: dict) -> dict:
-    h = rep["hodge"]; n2 = h.get("norm2", 0.0) or 0.0
-    harm = h.get("harmonic_share", 0.0) or 0.0; exact = h.get("exact_share", 0.0) or 0.0
-    null_s = h.get("null_shuffled_values", {}); null_g = h.get("null_random_gaussian", {})
-    p95 = None if null_s.get("degenerate", True) else null_s.get("p95")
-    if p95 is None: p95 = null_g.get("p95")
+    h = rep.get("hodge") if isinstance(rep, dict) else None
+    h = h if isinstance(h, dict) else {}
+    n2 = _finite_number(h.get("norm2"))
+    harm = _finite_number(h.get("harmonic_share"))
+    exact = _finite_number(h.get("exact_share"))
+    null_s = h.get("null_shuffled_values")
+    null_s = null_s if isinstance(null_s, dict) else {}
+    null_g = h.get("null_random_gaussian")
+    null_g = null_g if isinstance(null_g, dict) else {}
+    p95 = None if null_s.get("degenerate", True) else _finite_number(null_s.get("p95"))
+    if p95 is None: p95 = _finite_number(null_g.get("p95"))
     # kind = which components are MATERIAL (shares are of ||w||^2). The null p95 is reported for context, not used as
     # a gate: on a cyclic graph a random cochain is mostly harmonic (share ~ b1/|E|), so a planted cycle inside mostly
     # consistent data sits far BELOW the null even though it is real; its signal is the per-edge harmonic energy ranking.
-    cyclic = harm > HARM_MIN
-    local = exact > HARM_MIN
-    if n2 <= EPS: kind = "consistent"
-    elif cyclic and local: kind = "mixed"
-    elif cyclic: kind = "cyclic"
-    else: kind = "local"
-    h0 = rep["h0"]
+    if n2 is None or harm is None or exact is None:
+        kind = "undetermined"
+    else:
+        cyclic = harm > HARM_MIN
+        local = exact > HARM_MIN
+        if n2 <= EPS: kind = "consistent"
+        elif cyclic and local: kind = "mixed"
+        elif cyclic: kind = "cyclic"
+        else: kind = "local"
+    h0 = rep.get("h0") if isinstance(rep, dict) else None
+    h0 = h0 if isinstance(h0, dict) else {}
+    raw_h0_dim = h0.get("dim")
+    h0_dim = raw_h0_dim if isinstance(raw_h0_dim, int) and not isinstance(raw_h0_dim, bool) else None
     return {
-        "kind": kind,                                   # consistent | local | cyclic | mixed
+        "kind": kind,                                   # consistent | local | cyclic | mixed | undetermined
         "exact_share": exact, "harmonic_share": harm, "null_p95": p95,
-        "h0_dim": h0["dim"], "h0_ambiguous": h0.get("near_zero_ambiguous", False),
-        "global_sections_exist": h0["dim"] > 0,
-        "harmonic_above_null_p95": (p95 is not None and harm > p95),
-        "certified": bool(h.get("converged", False)) and bool(h0.get("cut_consistent_with_zero_tol", False)),
-        "top_edges": [e["label"] for e in rep.get("edges_by_harmonic_energy", [])[:8]],
-        "suspect_nodes": [n["node"] for n in rep.get("nodes_by_abs_potential", [])[:5]],
-        "discord_nodes": [n["node"] for n in rep.get("nodes_by_incident_discord", [])[:5]],
+        "h0_dim": h0_dim, "h0_ambiguous": h0.get("near_zero_ambiguous", False),
+        "global_sections_exist": (h0_dim > 0) if h0_dim is not None else False,
+        "harmonic_above_null_p95": (p95 is not None and harm is not None and harm > p95),
+        "certified": (kind != "undetermined") and bool(h.get("converged", False)) and bool(h0.get("cut_consistent_with_zero_tol", False)),
+        "top_edges": [e["label"] for e in (rep.get("edges_by_harmonic_energy") or [])[:8]],
+        "suspect_nodes": [n["node"] for n in (rep.get("nodes_by_abs_potential") or [])[:5]],
+        "discord_nodes": [n["node"] for n in (rep.get("nodes_by_incident_discord") or [])[:5]],
         "wording": "certified residual; numerical policy, not a proof",
     }
 
@@ -125,12 +143,14 @@ def sheaf_explain(rep: dict) -> str:
     if k == "consistent": lines.append("Consistent: the observed data is explained by a single global assignment (no discord).")
     elif k == "local": lines.append(f"Locally inconsistent: {v['exact_share']:.0%} of the disagreement is explained by one assignment per node; fix the suspect nodes.")
     elif k == "cyclic": lines.append(f"Cyclically inconsistent: {v['harmonic_share']:.0%} of the disagreement cannot be removed by changing any single node (above null p95 {v['null_p95']}).")
-    else: lines.append(f"Mixed: {v['exact_share']:.0%} fixable node-by-node, {v['harmonic_share']:.0%} cyclic (null p95 {v['null_p95']}).")
+    elif k == "mixed": lines.append(f"Mixed: {v['exact_share']:.0%} fixable node-by-node, {v['harmonic_share']:.0%} cyclic (null p95 {v['null_p95']}).")
+    else: lines.append("Undetermined: required Hodge figures are missing or non-finite.")
     if v["suspect_nodes"]: lines.append("Suspect nodes (by |potential|): " + ", ".join(v["suspect_nodes"]))
     if v["top_edges"]: lines.append("Edges carrying cyclic conflict: " + ", ".join(v["top_edges"]))
     if v["discord_nodes"]: lines.append("Nodes with most incident discord: " + ", ".join(v["discord_nodes"]))
-    lines.append(f"Global sections: H0 = {v['h0_dim']}" + (" (near-zero ambiguous)" if v["h0_ambiguous"] else ""))
-    if "extension" in rep:
+    h0_label = v["h0_dim"] if v["h0_dim"] is not None else "unknown"
+    lines.append(f"Global sections: H0 = {h0_label}" + (" (near-zero ambiguous)" if v["h0_ambiguous"] else ""))
+    if rep.get("extension"):
         e = rep["extension"]
         lines.append(f"Harmonic extension: unique={e['unique']} (H0 relative = {e['h0_relative']}), energy {e['energy']:.4g}, route {e['route']}, converged={e['converged']}")
     lines.append(v["wording"])

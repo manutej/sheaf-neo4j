@@ -7,9 +7,11 @@ edges: u, v, type related|same_slug|about|logged|claim_of) or a folder of Markdo
 
     ---
     id: note-id            kind: source | claim | topic       status: verified | partly verified | ...
-    parent: source-id      assertive: 1                       about: [topic-a, topic-b]
+    parent: source-id      assertive: 1 (or true)             about: [topic-a, topic-b]
     ---
     body with [[wikilinks]]  -> related edges
+
+A claim whose parent is not a note is refused (exit 3). Any other link to a note that does not exist is named in summary.md.
 
 Every run writes, deterministically, into --out: report.json (the core's certified report), audit.json (the baseline
 record), flags.csv, summary.md and studio.html. With --baseline, the run is diffed against a previous audit.json and
@@ -41,6 +43,13 @@ def _front_matter(text: str) -> tuple[dict, str]:
         else: fm[k.strip()] = v.strip("'\"")
     return fm, m.group(2)
 
+def _list(v) -> list[str]: return v if isinstance(v, list) else [v] if v else []
+
+def _assertive(nid: str, v: str) -> int:
+    if v.lower() in ("1", "true"): return 1
+    if v.lower() in ("0", "false"): return 0
+    raise ValueError(f"{nid}: assertive must be 1, 0, true or false, got {v!r}")
+
 def load_markdown_folder(folder: str) -> dict:
     nodes, edges, seen = [], [], set()
     files = sorted(f for f in os.listdir(folder) if f.endswith(".md"))
@@ -48,19 +57,22 @@ def load_markdown_folder(folder: str) -> dict:
         fm, body = _front_matter(open(os.path.join(folder, f), encoding="utf-8").read())
         nid = fm.get("id", f[:-3]); kind = fm.get("kind", "source")
         node = {"id": nid, "kind": kind, "status": fm.get("status", "unverified")}
-        if kind == "claim": node["assertive"] = int(fm.get("assertive", 0))
+        if kind == "claim": node["assertive"] = _assertive(nid, fm.get("assertive", "0"))
         nodes.append(node); seen.add(nid)
-        if kind == "claim" and fm.get("parent"): edges.append({"u": fm["parent"], "v": nid, "type": "claim_of"})
-        for t in fm.get("about", []) or []: edges.append({"u": nid, "v": t, "type": "about"})
+        for p in _list(fm.get("parent")) if kind == "claim" else []: edges.append({"u": p, "v": nid, "type": "claim_of"})
+        for t in _list(fm.get("about")): edges.append({"u": nid, "v": t, "type": "about"})
         for link in re.findall(r"\[\[([^\]|#]+)", body): edges.append({"u": nid, "v": link.strip(), "type": "related"})
-        for s in fm.get("same_slug", []) or []: edges.append({"u": nid, "v": s, "type": "same_slug"})
-    # drop dangling links, dedupe, canonical order (deterministic)
+        for s in _list(fm.get("same_slug")): edges.append({"u": nid, "v": s, "type": "same_slug"})
+    # dedupe, canonical order (deterministic). A link to a note that does not exist is named, never dropped in silence.
+    # A claim's parent is what the claim is checked against, so that edge stays and validate_corpus refuses it.
     ids = {n["id"] for n in nodes}
-    uniq = {}
+    uniq, errs = {}, set()
     for e in edges:
-        if e["u"] in ids and e["v"] in ids and e["u"] != e["v"] and e["type"] in VALID_TYPES: uniq[(e["type"], e["u"], e["v"])] = e
+        if e["type"] != "claim_of" and not (e["u"] in ids and e["v"] in ids): errs.add(f"dangling link {e['type']}:{e['u']}->{e['v']}")
+        elif e["u"] == e["v"]: errs.add(f"self-link {e['type']}:{e['u']}")
+        else: uniq[(e["type"], e["u"], e["v"])] = e
     edges = [uniq[k] for k in sorted(uniq)]
-    return {"nodes": sorted(nodes, key=lambda n: n["id"]), "edges": edges}
+    return {"nodes": sorted(nodes, key=lambda n: n["id"]), "edges": edges, "ingest_errors": sorted(errs)}
 
 def validate_corpus(c: dict) -> list[str]:
     errs = []; ids = set()
@@ -77,7 +89,7 @@ def validate_corpus(c: dict) -> list[str]:
 
 # ------------------------------------------------------------------------------------------------------ run
 def corpus_hash(c: dict) -> str:
-    return hashlib.sha256(json.dumps(c, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+    return hashlib.sha256(json.dumps({"nodes": c["nodes"], "edges": c["edges"]}, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 def run(corpus: dict, seed: int = 1) -> dict:
     spec = memory_spec(corpus["nodes"], corpus["edges"], seed=seed); spec.options["top"] = max(10, len(corpus["edges"]))
@@ -104,7 +116,7 @@ def run(corpus: dict, seed: int = 1) -> dict:
         "discord_nodes": rep["verdict"]["discord_nodes"],
         "fill": {"unique": ext["unique"], "h0_relative": ext["h0_relative"], "energy": ext["energy"], "values": filled} if ext else None,
         "topics_filled_before_flagging": bool(ext), "rule": "flag iff discord > 0.5 (LAWS.bend L8–L10: iff statuses differ / iff level(source) != assert_level(claim))",
-        "wording": rep["verdict"]["wording"],
+        "wording": rep["verdict"]["wording"], "ingest_errors": corpus.get("ingest_errors", []),
     }
     return {"report": rep, "spec": spec.to_json(), "audit": audit, "flags": flags}
 
@@ -131,6 +143,7 @@ def write_outputs(out: str, res: dict, d: dict | None):
     if a["fill"]:
         lines += [f"## Status fill (harmonic extension) — unique: {a['fill']['unique']} (H0 relative {a['fill']['h0_relative']}), energy {a['fill']['energy']:.4g}", ""]
         lines += [f"- {k}: s = {v['s']} → nearest {v['nearest_status']}" for k, v in a["fill"]["values"].items()] + [""]
+    if a["ingest_errors"]: lines += [f"## Ingest errors ({len(a['ingest_errors'])})", ""] + [f"- {x}" for x in a["ingest_errors"]] + [""]
     if d is not None:
         lines += ["## Diff vs baseline", "", f"- new flags: {len(d['new'])} {d['new'][:10]}", f"- resolved: {len(d['resolved'])} {d['resolved'][:10]}", f"- changed: {len(d['changed'])}", f"- H0 delta: {d['h0_delta']:+d} · corpus changed: {d['corpus_changed']}", ""]
     lines += ["", sheaf_explain(res["report"])]
@@ -146,7 +159,8 @@ def main(argv=None):
     ap = argparse.ArgumentParser(prog="memory_audit"); sub = ap.add_subparsers(dest="cmd", required=True)
     r = sub.add_parser("run"); r.add_argument("corpus"); r.add_argument("--out", required=True); r.add_argument("--baseline"); r.add_argument("--selftest", action="store_true"); r.add_argument("--seed", type=int, default=1)
     a = ap.parse_args(argv)
-    corpus = load_corpus(a.corpus)
+    try: corpus = load_corpus(a.corpus)
+    except ValueError as e: print(f"corpus invalid:\n  {e}"); return 3
     errs = validate_corpus(corpus)
     if errs: print("corpus invalid:\n  " + "\n  ".join(errs[:20])); return 3
     res = run(corpus, a.seed)
@@ -160,6 +174,7 @@ def main(argv=None):
     write_outputs(a.out, res, d)
     au = res["audit"]
     print(f"{au['nodes']} nodes, {au['edges']} edges | H0 = {au['h0']} | verdict {au['verdict']} | flags {len(au['flags'])} | fill unique = {au['fill']['unique'] if au['fill'] else 'n/a'} → {a.out}/")
+    if au["ingest_errors"]: print(f"{len(au['ingest_errors'])} link(s) point nowhere and were not checked; summary.md names them")
     if d: print(f"diff vs baseline: new {len(d['new'])}, resolved {len(d['resolved'])}, changed {len(d['changed'])}, H0 {d['h0_delta']:+d}")
     return 2 if (d and d["new"]) else 0
 

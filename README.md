@@ -32,6 +32,7 @@ Status at delivery: 1–6 green (Bend 2.0.39, Lean 4.34.0, rustc 1.97).
 
 ```
 python -m tool.memory_audit run experiments/corpus/sample-wiki --out out/ --selftest
+python -m unittest tests.test_memory_audit                        # a misspelt parent, "assertive: true", and the MCP tool against the auditor
 python -m tool.memory_audit run <corpus> --out out/ --baseline experiments/corpus/sample-wiki-baseline/audit.json   # exit 2 on new flags
 ```
 

@@ -2,13 +2,14 @@
 //!
 //!   ---
 //!   id: note-id            kind: source | claim | topic       status: verified | partly verified | ...
-//!   parent: source-id      assertive: 1                       about: [topic-a, topic-b]
+//!   parent: source-id      assertive: 1 (or true)             about: [topic-a, topic-b]
 //!   same_slug: [other-id]
 //!   ---
 //!   body with [[wikilinks]]  → related edges
 //!
 //! N1 (total, non-lossy): every `parent`, `about`, `same_slug` entry and every [[wikilink]] becomes an edge, or a named
-//! entry in `ingest_errors` (dangling target, self-link) — nothing is silently dropped. N2 (canonical): nodes sorted by
+//! entry in `ingest_errors` (dangling target, self-link) — nothing is silently dropped. A `parent` that is not a note stays
+//! an edge, so validate refuses it: a claim is checked against its parent, and without one it is not checked at all. N2 (canonical): nodes sorted by
 //! id, edges de-duplicated on (type, u, v) and sorted, so the same folder always yields the same RawCorpus.
 use crate::types::*;
 use std::collections::BTreeMap;
@@ -37,8 +38,8 @@ pub fn load_markdown_folder(folder: &Path) -> Result<RawCorpus, String> {
         let id = fm.get("id").and_then(scalar).unwrap_or(stem);
         let kind = fm.get("kind").and_then(scalar).unwrap_or_else(|| "source".into());
         let status = fm.get("status").and_then(scalar).unwrap_or_else(|| "unverified".into());
-        let assertive = fm.get("assertive").and_then(scalar).and_then(|s| s.parse::<u8>().ok()).unwrap_or(0);
-        if kind == "claim" { if let Some(p) = fm.get("parent").and_then(scalar) { c.edges.push(RawEdge { u: p, v: id.clone(), ty: "claim_of".into() }); } }
+        let assertive = if kind == "claim" { fm.get("assertive").map(|v| assertive(&id, v)).transpose()?.unwrap_or(0) } else { 0 };
+        if kind == "claim" { for p in fm.get("parent").map(list).unwrap_or_default() { c.edges.push(RawEdge { u: p, v: id.clone(), ty: "claim_of".into() }); } }
         for t in fm.get("about").map(list).unwrap_or_default() { c.edges.push(RawEdge { u: id.clone(), v: t, ty: "about".into() }); }
         for s in fm.get("same_slug").map(list).unwrap_or_default() { c.edges.push(RawEdge { u: id.clone(), v: s, ty: "same_slug".into() }); }
         for l in wikilinks(&body) { c.edges.push(RawEdge { u: id.clone(), v: l, ty: "related".into() }); }
@@ -48,13 +49,22 @@ pub fn load_markdown_folder(folder: &Path) -> Result<RawCorpus, String> {
     Ok(c)
 }
 
-/// N1 + N2: dangling / self links become named errors; the rest is a sorted set.
+/// Read strictly: a word taken for 0 would turn an overclaim into a hedge.
+fn assertive(id: &str, v: &Fm) -> Result<u8, String> {
+    match scalar(v).unwrap_or_default().to_ascii_lowercase().as_str() {
+        "1" | "true" => Ok(1),
+        "0" | "false" => Ok(0),
+        _ => Err(format!("corpus invalid:\n  {id}: assertive must be 1, 0, true or false, got {v:?}")),
+    }
+}
+
+/// N1 + N2: dangling / self links become named errors, except a claim's parent (validate refuses it); the rest is a sorted set.
 fn canonicalise(c: &mut RawCorpus) {
     let ids: std::collections::BTreeSet<&str> = c.nodes.iter().map(|n| n.id.as_str()).collect();
     let mut keep: BTreeMap<(String, String, String), RawEdge> = BTreeMap::new();
     let mut errs = std::mem::take(&mut c.ingest_errors);
     for e in c.edges.drain(..) {
-        if !ids.contains(e.u.as_str()) || !ids.contains(e.v.as_str()) { errs.push(format!("dangling link {}:{}->{}", e.ty, e.u, e.v)); continue; }
+        if e.ty != "claim_of" && (!ids.contains(e.u.as_str()) || !ids.contains(e.v.as_str())) { errs.push(format!("dangling link {}:{}->{}", e.ty, e.u, e.v)); continue; }
         if e.u == e.v { errs.push(format!("self-link {}:{}", e.ty, e.u)); continue; }
         keep.insert((e.ty.clone(), e.u.clone(), e.v.clone()), e);
     }

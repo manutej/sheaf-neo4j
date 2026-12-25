@@ -38,6 +38,7 @@ fn main() {
     let au = &run.audit;
     eprintln!("{} nodes, {} edges | H0 = {} | verdict {} | flags {} | fill unique = {} → {}/", au.nodes, au.edges, au.h0, au.verdict.kind.name(), au.flags.len(),
               au.fill.as_ref().map(|f| format!("{:?}", f.unique)).unwrap_or_else(|| "n/a".into()), out.display());
+    if !au.ingest_errors.is_empty() { eprintln!("{} link(s) point nowhere and were not checked; summary.md names them", au.ingest_errors.len()); }
     if let Some(d) = &d { eprintln!("diff vs baseline: new {}, resolved {}, changed {}, H0 {:+}", d.new.len(), d.resolved.len(), d.changed.len(), d.h0_delta); }
     std::process::exit(code);
 }

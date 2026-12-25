@@ -310,6 +310,82 @@ class Audit(unittest.TestCase):
         self.assertIn("duplicate key", out_text)
         self.assertIn("id", out_text)
 
+    # ---- SHN-003: explicit tests for F02-F05 ----
+    def test_shn003_f02_mcp_fills_topics_before_flagging(self):
+        # s1 verified (1.0), s2 unverified (0.0), t topic: fill puts t at 0.5, so BOTH about edges flag at discord 4.0.
+        # Without the fill, t stays at 0.0 and only about:s1->t flags at discord 16.0.
+        doc = {
+            "nodes": [
+                {"id": "s1", "kind": "source", "status": "verified"},
+                {"id": "s2", "kind": "source", "status": "unverified"},
+                {"id": "t", "kind": "topic", "status": "unverified"},
+            ],
+            "edges": [
+                {"u": "s1", "v": "t", "type": "about"},
+                {"u": "s2", "v": "t", "type": "about"},
+            ],
+        }
+        got = mcp_server.call("sheaf_memory_audit", doc)
+        expected = ma.run(doc)
+        self.assertEqual(got["flags"], expected["flags"])
+        self.assertEqual({f["edge"] for f in got["flags"]}, {"about:s1->t", "about:s2->t"})
+        for f in got["flags"]:
+            self.assertAlmostEqual(f["discord"], 4.0, places=6)
+
+        # g2_prime: t1 between verified (1.0) and partly verified (0.75) fills to 0.875 (discord 0.25 <= 0.5) -> NOT flagged
+        doc_g2 = {
+            "nodes": [
+                {"id": "a", "kind": "source", "status": "verified"},
+                {"id": "b", "kind": "source", "status": "partly verified"},
+                {"id": "t1", "kind": "topic", "status": "unverified"},
+            ],
+            "edges": [
+                {"u": "a", "v": "t1", "type": "about"},
+                {"u": "b", "v": "t1", "type": "about"},
+            ],
+        }
+        got_g2 = mcp_server.call("sheaf_memory_audit", doc_g2)
+        self.assertEqual(got_g2["flags"], ma.run(doc_g2)["flags"])
+        self.assertEqual(got_g2["flags"], [])
+
+    def test_shn003_f03_cli_stdout_prints_dangling_and_issue_counts(self):
+        w_dangling = self.wiki("assertive: 1", "assertive: 1\nsame_slug: [no-such-note]")
+        code1, out1, _ = self.run_cli(w_dangling)
+        self.assertEqual(code1, 0, out1)
+        self.assertIn("1 link(s) point nowhere", out1)
+
+        w_issue = self.wiki("parent: blog-post-sheaf-memory\n", "")
+        code2, out2, _ = self.run_cli(w_issue)
+        self.assertEqual(code2, 0, out2)
+        self.assertIn("1 note/link issue(s)", out2)
+
+    def test_shn003_f04_summary_md_lists_dangling_and_self_link(self):
+        w = self.wiki("assertive: 1", "assertive: 1\nsame_slug: [no-such-note]")
+        src = os.path.join(w, "blog-post-sheaf-memory.md")
+        with open(src, encoding="utf-8") as f:
+            text = f.read()
+        with open(src, "w", encoding="utf-8") as f:
+            f.write(text.replace("Related to [[hansen-ghrist-2019]].", "Related to [[hansen-ghrist-2019]] and [[blog-post-sheaf-memory]].", 1))
+        code, out_text, out = self.run_cli(w)
+        self.assertEqual(code, 0, out_text)
+        with open(os.path.join(out, "summary.md"), encoding="utf-8") as f:
+            summary = f.read()
+        self.assertIn("## Ingest errors (2)", summary)
+        self.assertIn("- dangling link same_slug:c3-blog-overclaim->no-such-note", summary)
+        self.assertIn("- self-link related:blog-post-sheaf-memory", summary)
+
+    def test_shn003_f05_audit_json_records_self_link(self):
+        w = self.wiki(
+            "Related to [[hansen-ghrist-2019]].",
+            "Related to [[hansen-ghrist-2019]] and [[blog-post-sheaf-memory]].",
+            note_name="blog-post-sheaf-memory.md",
+        )
+        code, out_text, out = self.run_cli(w)
+        self.assertEqual(code, 0, out_text)
+        with open(os.path.join(out, "audit.json"), encoding="utf-8") as f:
+            au = json.load(f)
+        self.assertIn("self-link related:blog-post-sheaf-memory", au["ingest_errors"])
+
 
 if __name__ == "__main__":
     unittest.main()

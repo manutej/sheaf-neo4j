@@ -1,12 +1,14 @@
 //! 1.9 diff : Audit × Audit → Diff, on label keys. The Rust image of Sheaf.bend Flags.new (Δ2–Δ7 proven there):
 //! new = labels of cur absent from prev; resolved = labels of prev absent from cur; changed = shared labels whose discord
-//! moved. Δ6: a diff across formats or rule hashes is refused, not computed.
+//! moved. Δ6: a diff across formats or rule hashes is refused, not computed, except that legacy `sheaf-memory-audit/v1`
+//! baselines (which predate `rule_hash` and hash the raw Python corpus dict) are accepted for flag/H0 diffing with
+//! `corpus_changed = None` because v1 and v2 corpus hashes are not comparable.
 use crate::detect::Flags;
 use crate::record::{Audit, AuditHead};
 use serde::Serialize;
 
 #[derive(Debug, Clone, Serialize, PartialEq)]
-pub struct Diff { pub new: Vec<String>, pub resolved: Vec<String>, pub changed: Vec<String>, pub h0_delta: i64, pub corpus_changed: bool }
+pub struct Diff { pub new: Vec<String>, pub resolved: Vec<String>, pub changed: Vec<String>, pub h0_delta: i64, pub corpus_changed: Option<bool> }
 
 /// Flags.new on label keys (Bend: Flags.new(prev, cur)); BTreeMap keeps the result canonical.
 pub fn new_flags(prev: &Flags, cur: &Flags) -> Vec<String> { cur.keys().filter(|k| !prev.contains_key(*k)).cloned().collect() }
@@ -19,10 +21,21 @@ pub fn diff_flags(prev: &Flags, cur: &Flags) -> (Vec<String>, Vec<String>, Vec<S
 }
 
 pub fn diff(prev: &AuditHead, cur: &Audit) -> Result<Diff, String> {
-    if prev.format != cur.format { return Err(format!("baseline format {} ≠ {} (Δ6: refuse)", prev.format, cur.format)); }
-    if prev.rule_hash != cur.rule_hash { return Err(format!("baseline rule_hash {}… ≠ {}… (Δ6: laws changed between audits; refuse)", &prev.rule_hash[..12], &cur.rule_hash[..12])); }
+    let corpus_changed = if prev.format == cur.format {
+        let prev_hash = prev.rule_hash.as_deref().ok_or_else(|| "baseline missing rule_hash (Δ6: refuse)".to_string())?;
+        if prev_hash != cur.rule_hash {
+            let p_short: String = prev_hash.chars().take(12).collect();
+            let c_short: String = cur.rule_hash.chars().take(12).collect();
+            return Err(format!("baseline rule_hash {p_short}… ≠ {c_short}… (Δ6: laws changed between audits; refuse)"));
+        }
+        Some(prev.corpus_sha256 != cur.corpus_sha256)
+    } else if prev.format == crate::record::FORMAT_V1 {
+        None
+    } else {
+        return Err(format!("baseline format {} ≠ {} (Δ6: refuse)", prev.format, cur.format));
+    };
     let (new, resolved, changed) = diff_flags(&prev.flags, &cur.flags);
-    Ok(Diff { new, resolved, changed, h0_delta: cur.h0 as i64 - prev.h0 as i64, corpus_changed: prev.corpus_sha256 != cur.corpus_sha256 })
+    Ok(Diff { new, resolved, changed, h0_delta: cur.h0 as i64 - prev.h0 as i64, corpus_changed })
 }
 
 #[cfg(test)]

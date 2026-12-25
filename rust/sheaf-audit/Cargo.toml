@@ -26,3 +26,4 @@ sha2 = "0.10"
 
 [profile.release]
 debug = false
+overflow-checks = true

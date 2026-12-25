@@ -101,6 +101,7 @@ fn json_assertive_accepts_booleans_and_0_1_and_refuses_others() {
     assert_eq!((c1, ct, c0, cf), (0, 0, 0, 0), "{s1} | {st} | {s0} | {sf}");
     assert_eq!(flags(&ot), flags(&o1));
     assert_eq!(flags(&of), flags(&o0));
+    assert_ne!(flags(&o0), flags(&o1), "assertive=0 and assertive=1 must produce distinct flags");
     for (tag, bad) in [("two", "2"), ("seven", "7"), ("neg", "-1"), ("half", "0.5"), ("str1", "\"1\""), ("strtrue", "\"true\""), ("null", "null"), ("arr", "[1]")] {
         let (code, said, _) = run_val(tag, bad);
         assert_eq!(code, 3, "assertive={bad}: expected exit 3, got {code}: {said}");
@@ -223,4 +224,53 @@ fn parity_gaps5_to_7_json_ingest_errors_array_objects_and_duplicate_keys() {
         assert_eq!(code, 3, "{tag}: expected exit 3, got {code}: {said}");
         assert!(said.contains("duplicate key"), "{tag}: {said}");
     }
+}
+
+// ---- SHN-003: explicit tests for F01 and F06 ----
+#[test]
+fn shn003_f01_assertive_false_means_the_same_as_0_and_differs_from_1() {
+    let (c1, s1, one) = audit("shn003_f01_one", "c3-blog-overclaim.md", "assertive: 1", "assertive: 1");
+    let (c0, s0, zero) = audit("shn003_f01_zero", "c3-blog-overclaim.md", "assertive: 1", "assertive: 0");
+    assert_eq!((c1, c0), (0, 0), "{s1} | {s0}");
+    assert_ne!(flags(&zero), flags(&one), "assertive: 0 and assertive: 1 must produce different flags");
+    for word in ["false", "False"] {
+        let (code, said, out) = audit(&format!("shn003_f01_{word}"), "c3-blog-overclaim.md", "assertive: 1", &format!("assertive: {word}"));
+        assert_eq!(code, 0, "{word}: {said}");
+        assert_eq!(flags(&out), flags(&zero), "{word} must match assertive: 0");
+        assert_ne!(flags(&out), flags(&one), "{word} must differ from assertive: 1");
+    }
+}
+
+#[test]
+fn shn003_f06_summary_md_lists_ingest_errors() {
+    let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("shn003_f06_summary");
+    let _ = fs::remove_dir_all(&dir);
+    let wiki = dir.join("wiki");
+    let out = dir.join("out");
+    fs::create_dir_all(&wiki).unwrap();
+    for e in fs::read_dir(WIKI).unwrap() {
+        let p = e.unwrap().path();
+        fs::copy(&p, wiki.join(p.file_name().unwrap())).unwrap();
+    }
+    let claim_p = wiki.join("c3-blog-overclaim.md");
+    let claim_t = fs::read_to_string(&claim_p).unwrap()
+        .replacen("parent: blog-post-sheaf-memory\n", "", 1)
+        .replacen("assertive: 1", "assertive: 1\nsame_slug: [no-such-note]", 1);
+    fs::write(&claim_p, claim_t).unwrap();
+    let src_p = wiki.join("blog-post-sheaf-memory.md");
+    let src_t = fs::read_to_string(&src_p).unwrap()
+        .replacen("Related to [[hansen-ghrist-2019]].", "Related to [[hansen-ghrist-2019]] and [[blog-post-sheaf-memory]].", 1);
+    fs::write(&src_p, src_t).unwrap();
+
+    let o = Command::new(env!("CARGO_BIN_EXE_sheaf-audit"))
+        .args(["run", wiki.to_str().unwrap(), "--out", out.to_str().unwrap()])
+        .output()
+        .unwrap();
+    let said = String::from_utf8_lossy(&o.stderr);
+    assert_eq!(o.status.code(), Some(0), "{said}");
+    let summary = fs::read_to_string(out.join("summary.md")).unwrap();
+    assert!(summary.contains("## Ingest errors (3)"), "{summary}");
+    assert!(summary.contains("- claim without parent: c3-blog-overclaim"), "{summary}");
+    assert!(summary.contains("- dangling link same_slug:c3-blog-overclaim->no-such-note"), "{summary}");
+    assert!(summary.contains("- self-link related:blog-post-sheaf-memory"), "{summary}");
 }

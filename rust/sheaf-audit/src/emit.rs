@@ -62,10 +62,15 @@ pub fn summary(a: &Audit, d: Option<&Diff>) -> String {
         l.extend(f.values.iter().map(|(k, v)| format!("- {k}: s = {} → nearest {}", v.s, v.nearest_status.name()))); l.push(String::new());
     }
     if let Some(d) = d {
+        let corpus_changed = match d.corpus_changed {
+            Some(true) => "true",
+            Some(false) => "false",
+            None => "unknown (v1 baseline)",
+        };
         l.push("## Diff vs baseline".into()); l.push(String::new());
         l.push(format!("- new flags: {} {:?}", d.new.len(), d.new.iter().take(10).collect::<Vec<_>>()));
         l.push(format!("- resolved: {} {:?}", d.resolved.len(), d.resolved.iter().take(10).collect::<Vec<_>>()));
-        l.push(format!("- changed: {}", d.changed.len())); l.push(format!("- H0 delta: {:+} · corpus changed: {}", d.h0_delta, d.corpus_changed)); l.push(String::new());
+        l.push(format!("- changed: {}", d.changed.len())); l.push(format!("- H0 delta: {:+} · corpus changed: {}", d.h0_delta, corpus_changed)); l.push(String::new());
     }
     let v = &a.verdict;
     l.push("## Reading".into()); l.push(String::new());

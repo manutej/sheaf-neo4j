@@ -592,7 +592,7 @@ pub fn gate(
             if f.value
                 .get("type")
                 .and_then(|t| t.as_str())
-                .is_some_and(&follow)
+                .is_some_and(follow)
             {
                 for k in ["start", "end"] {
                     if let Some(e) = f.value.get(k).and_then(|e| e.as_str()) {

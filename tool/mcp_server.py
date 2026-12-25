@@ -28,7 +28,9 @@ def call(name: str, a: dict):
     if name == "sheaf_extend": return st.sheaf_extend(a["spec"], [(b["node"], b["value"]) for b in a["boundary"]])
     if name == "sheaf_explain": return {"text": st.sheaf_explain(a["report"])}
     if name == "sheaf_memory_audit":
-        c = {"nodes": a["nodes"], "edges": a["edges"]}; errs = ma.validate_corpus(c)
+        c = {"nodes": a.get("nodes"), "edges": a.get("edges")}
+        if "ingest_errors" in a: c["ingest_errors"] = a["ingest_errors"]
+        errs = ma.validate_corpus(c)
         if errs: raise ValueError("corpus invalid: " + "; ".join(errs[:20]))
         r = ma.run(c); return {"verdict": r["report"]["verdict"], "flags": r["flags"], "explain": st.sheaf_explain(r["report"])}
     if name == "sheaf_reconcile":

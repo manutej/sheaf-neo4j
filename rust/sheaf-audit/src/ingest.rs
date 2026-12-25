@@ -21,9 +21,7 @@ pub fn load(path: &Path) -> Result<RawCorpus, String> {
 
 pub fn load_json(path: &Path) -> Result<RawCorpus, String> {
     let text = std::fs::read_to_string(path).map_err(|e| format!("read {}: {e}", path.display()))?;
-    let mut c: RawCorpus = serde_json::from_str(&text).map_err(|e| format!("corpus json: {e}"))?;
-    canonicalise(&mut c);
-    Ok(c)
+    serde_json::from_str(&text).map_err(|e| format!("corpus json: {e}"))
 }
 
 pub fn load_markdown_folder(folder: &Path) -> Result<RawCorpus, String> {
@@ -35,14 +33,22 @@ pub fn load_markdown_folder(folder: &Path) -> Result<RawCorpus, String> {
         let text = std::fs::read_to_string(f).map_err(|e| format!("read {}: {e}", f.display()))?;
         let stem = f.file_stem().and_then(|s| s.to_str()).unwrap_or("").to_string();
         let (fm, body) = front_matter(&text);
-        let id = fm.get("id").and_then(scalar).unwrap_or(stem);
-        let kind = fm.get("kind").and_then(scalar).unwrap_or_else(|| "source".into());
-        let status = fm.get("status").and_then(scalar).unwrap_or_else(|| "unverified".into());
+        let id = req_scalar(&stem, "id", fm.get("id"), &stem)?;
+        let kind = req_scalar(&id, "kind", fm.get("kind"), "source")?;
+        let status = req_scalar(&id, "status", fm.get("status"), "unverified")?;
         let assertive = if kind == "claim" { fm.get("assertive").map(|v| assertive(&id, v)).transpose()?.unwrap_or(0) } else { 0 };
-        if kind == "claim" { for p in fm.get("parent").map(list).unwrap_or_default() { c.edges.push(RawEdge { u: p, v: id.clone(), ty: "claim_of".into() }); } }
+        let parents = fm.get("parent").map(list).unwrap_or_default();
+        if kind == "claim" {
+            if parents.is_empty() { c.ingest_errors.push(format!("claim without parent: {id}")); }
+            for p in parents { c.edges.push(RawEdge { u: p, v: id.clone(), ty: "claim_of".into() }); }
+        } else {
+            for p in parents { c.ingest_errors.push(format!("parent on non-claim {kind}:{id}->{p}")); }
+        }
         for t in fm.get("about").map(list).unwrap_or_default() { c.edges.push(RawEdge { u: id.clone(), v: t, ty: "about".into() }); }
         for s in fm.get("same_slug").map(list).unwrap_or_default() { c.edges.push(RawEdge { u: id.clone(), v: s, ty: "same_slug".into() }); }
-        for l in wikilinks(&body) { c.edges.push(RawEdge { u: id.clone(), v: l, ty: "related".into() }); }
+        let (links, wl_errs) = wikilinks(&id, &body);
+        c.ingest_errors.extend(wl_errs);
+        for l in links { c.edges.push(RawEdge { u: id.clone(), v: l, ty: "related".into() }); }
         c.nodes.push(RawNode { id, kind, status, assertive });
     }
     canonicalise(&mut c);
@@ -65,7 +71,7 @@ fn canonicalise(c: &mut RawCorpus) {
     let mut errs = std::mem::take(&mut c.ingest_errors);
     for e in c.edges.drain(..) {
         if e.ty != "claim_of" && (!ids.contains(e.u.as_str()) || !ids.contains(e.v.as_str())) { errs.push(format!("dangling link {}:{}->{}", e.ty, e.u, e.v)); continue; }
-        if e.u == e.v { errs.push(format!("self-link {}:{}", e.ty, e.u)); continue; }
+        if e.ty != "claim_of" && e.u == e.v { errs.push(format!("self-link {}:{}", e.ty, e.u)); continue; }
         keep.insert((e.ty.clone(), e.u.clone(), e.v.clone()), e);
     }
     c.edges = keep.into_values().collect();
@@ -78,7 +84,19 @@ fn canonicalise(c: &mut RawCorpus) {
 #[derive(Debug, Clone)]
 enum Fm { Scalar(String), List(Vec<String>) }
 fn scalar(v: &Fm) -> Option<String> { match v { Fm::Scalar(s) => Some(s.clone()), Fm::List(_) => None } }
-fn list(v: &Fm) -> Vec<String> { match v { Fm::List(l) => l.clone(), Fm::Scalar(s) => if s.is_empty() { vec![] } else { vec![s.clone()] } } }
+fn req_scalar(ctx: &str, field: &str, v: Option<&Fm>, default: &str) -> Result<String, String> {
+    match v {
+        None => Ok(default.to_string()),
+        Some(Fm::Scalar(s)) => Ok(s.clone()),
+        Some(Fm::List(l)) => Err(format!("corpus invalid:\n  {ctx}: {field} must be a string, got {l:?}")),
+    }
+}
+fn list(v: &Fm) -> Vec<String> {
+    match v {
+        Fm::List(l) => l.clone(),
+        Fm::Scalar(s) => { let s = s.trim(); if s.is_empty() { vec![] } else { vec![s.to_string()] } }
+    }
+}
 
 fn front_matter(text: &str) -> (BTreeMap<String, Fm>, String) {
     let mut fm = BTreeMap::new();
@@ -95,24 +113,40 @@ fn front_matter(text: &str) -> (BTreeMap<String, Fm>, String) {
         let Some((k, v)) = line.split_once(':') else { continue };
         let v = v.trim();
         let val = if v.starts_with('[') && v.ends_with(']') {
-            Fm::List(v[1..v.len() - 1].split(',').map(|x| x.trim().trim_matches(|c| c == '\'' || c == '"').to_string()).filter(|x| !x.is_empty()).collect())
+            Fm::List(v[1..v.len() - 1].split(',').map(|x| x.trim().trim_matches(|c| c == '\'' || c == '"').trim().to_string()).filter(|x| !x.is_empty()).collect())
         } else { Fm::Scalar(v.trim_matches(|c| c == '\'' || c == '"').to_string()) };
         fm.insert(k.trim().to_string(), val);
     }
     (fm, body.to_string())
 }
 
-fn wikilinks(body: &str) -> Vec<String> {
-    let mut out = vec![]; let mut rest = body;
-    while let Some(i) = rest.find("[[") {
-        rest = &rest[i + 2..];
-        let Some(j) = rest.find(']') else { break };
-        let inner = &rest[..j];
-        let target = inner.split(|c| c == '|' || c == '#').next().unwrap_or("").trim();
-        if !target.is_empty() { out.push(target.to_string()); }
-        rest = &rest[j..];
+fn wikilinks(id: &str, body: &str) -> (Vec<String>, Vec<String>) {
+    let (mut links, mut errs) = (vec![], vec![]);
+    let mut i = 0;
+    let n = body.len();
+    while i < n {
+        let Some(rel) = body[i..].find("[[") else { break };
+        let after = i + rel + 2;
+        let tail = &body[after..];
+        let close = tail.find("]]");
+        let nl = tail.find('\n');
+        let next_open = tail.find("[[");
+        let end_rel = [nl, next_open].into_iter().flatten().min().unwrap_or(tail.len());
+        if let Some(c) = close {
+            if c < end_rel {
+                let inner = &tail[..c];
+                let target = inner.split(|ch| ch == '|' || ch == '#').next().unwrap_or("").trim();
+                if !target.is_empty() { links.push(target.to_string()); }
+                else { errs.push(format!("blank wikilink in {id}")); }
+                i = after + c + 2;
+                continue;
+            }
+        }
+        let snippet = tail[..end_rel].trim();
+        errs.push(format!("unclosed wikilink in {id}: [[{snippet}"));
+        i = after + end_rel;
     }
-    out
+    (links, errs)
 }
 
 #[cfg(test)]
@@ -123,7 +157,7 @@ mod tests {
         let (fm, body) = front_matter("---\nid: a\nabout: [t1, 't2']\n---\nsee [[b|alias]] and [[c#sec]]");
         assert_eq!(scalar(fm.get("id").unwrap()).unwrap(), "a");
         assert_eq!(list(fm.get("about").unwrap()), vec!["t1", "t2"]);
-        assert_eq!(wikilinks(&body), vec!["b", "c"]);
+        assert_eq!(wikilinks("a", &body), (vec!["b".to_string(), "c".to_string()], vec![]));
     }
     #[test]
     fn dangling_is_named_not_dropped() {

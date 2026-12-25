@@ -14,7 +14,7 @@ pub enum Status {
 impl Status {
     pub const ALL: [Status; 7] = [Status::Verified, Status::Partly, Status::SearchVerified, Status::Claimed, Status::Unverified, Status::NotFound, Status::Refuted];
     pub fn parse(s: &str) -> Option<Status> {
-        Some(match s.trim() {
+        Some(match s {
             "verified" => Status::Verified, "partly verified" => Status::Partly, "search-verified" => Status::SearchVerified,
             "claimed" => Status::Claimed, "unverified" => Status::Unverified, "not found" => Status::NotFound, "refuted" => Status::Refuted,
             _ => return None,
@@ -44,7 +44,7 @@ pub const FLAG_THRESHOLD: f64 = 0.5;
 #[serde(rename_all = "lowercase")]
 pub enum Kind { Source, Claim, Topic }
 impl Kind {
-    pub fn parse(s: &str) -> Option<Kind> { Some(match s.trim() { "source" => Kind::Source, "claim" => Kind::Claim, "topic" => Kind::Topic, _ => return None }) }
+    pub fn parse(s: &str) -> Option<Kind> { Some(match s { "source" => Kind::Source, "claim" => Kind::Claim, "topic" => Kind::Topic, _ => return None }) }
     pub fn name(self) -> &'static str { match self { Kind::Source => "source", Kind::Claim => "claim", Kind::Topic => "topic" } }
 }
 
@@ -54,24 +54,166 @@ impl Kind {
 pub enum EdgeType { Related, SameSlug, About, Logged, ClaimOf }
 impl EdgeType {
     pub fn parse(s: &str) -> Option<EdgeType> {
-        Some(match s.trim() { "related" => EdgeType::Related, "same_slug" => EdgeType::SameSlug, "about" => EdgeType::About, "logged" => EdgeType::Logged, "claim_of" => EdgeType::ClaimOf, _ => return None })
+        Some(match s { "related" => EdgeType::Related, "same_slug" => EdgeType::SameSlug, "about" => EdgeType::About, "logged" => EdgeType::Logged, "claim_of" => EdgeType::ClaimOf, _ => return None })
     }
     pub fn name(self) -> &'static str { match self { EdgeType::Related => "related", EdgeType::SameSlug => "same_slug", EdgeType::About => "about", EdgeType::Logged => "logged", EdgeType::ClaimOf => "claim_of" } }
     pub fn ordinal(self) -> u64 { match self { EdgeType::Related => 0, EdgeType::SameSlug => 1, EdgeType::About => 2, EdgeType::Logged => 3, EdgeType::ClaimOf => 4 } }
 }
 
 /// What ingest produces: strings as found, nothing interpreted (so validate can name every error).
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+#[derive(Debug, Clone, PartialEq, Serialize, Default)]
 pub struct RawCorpus {
     pub nodes: Vec<RawNode>,
     pub edges: Vec<RawEdge>,
     /// N1: a link that cannot become an edge is a NAMED error, not a silent drop
-    #[serde(default)] pub ingest_errors: Vec<String>,
+    pub ingest_errors: Vec<String>,
 }
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct RawNode { pub id: String, pub kind: String, pub status: String, #[serde(default)] pub assertive: u8 }
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+
+fn de_assertive<'de, D: serde::Deserializer<'de>>(d: D) -> Result<u8, D::Error> {
+    struct V;
+    impl<'de> serde::de::Visitor<'de> for V {
+        type Value = u8;
+        fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result { f.write_str("0, 1, true or false") }
+        fn visit_bool<E: serde::de::Error>(self, v: bool) -> Result<u8, E> { Ok(u8::from(v)) }
+        fn visit_u64<E: serde::de::Error>(self, v: u64) -> Result<u8, E> {
+            match v { 0 => Ok(0), 1 => Ok(1), _ => Err(E::custom(format!("assertive must be 0, 1, true or false, got {v}"))) }
+        }
+        fn visit_i64<E: serde::de::Error>(self, v: i64) -> Result<u8, E> {
+            match v { 0 => Ok(0), 1 => Ok(1), _ => Err(E::custom(format!("assertive must be 0, 1, true or false, got {v}"))) }
+        }
+    }
+    d.deserialize_any(V)
+}
+
+struct Assertive(u8);
+impl<'de> Deserialize<'de> for Assertive {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> { de_assertive(d).map(Assertive) }
+}
+
+/// Skip unknown JSON fields while still refusing duplicate keys inside nested objects.
+struct StrictIgnored;
+impl<'de> Deserialize<'de> for StrictIgnored {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        struct V;
+        impl<'de> serde::de::Visitor<'de> for V {
+            type Value = StrictIgnored;
+            fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result { f.write_str("any JSON value") }
+            fn visit_bool<E>(self, _: bool) -> Result<Self::Value, E> { Ok(StrictIgnored) }
+            fn visit_i64<E>(self, _: i64) -> Result<Self::Value, E> { Ok(StrictIgnored) }
+            fn visit_u64<E>(self, _: u64) -> Result<Self::Value, E> { Ok(StrictIgnored) }
+            fn visit_f64<E>(self, _: f64) -> Result<Self::Value, E> { Ok(StrictIgnored) }
+            fn visit_str<E>(self, _: &str) -> Result<Self::Value, E> { Ok(StrictIgnored) }
+            fn visit_unit<E>(self) -> Result<Self::Value, E> { Ok(StrictIgnored) }
+            fn visit_seq<A: serde::de::SeqAccess<'de>>(self, mut seq: A) -> Result<Self::Value, A::Error> {
+                while seq.next_element::<StrictIgnored>()?.is_some() {}
+                Ok(StrictIgnored)
+            }
+            fn visit_map<A: serde::de::MapAccess<'de>>(self, mut map: A) -> Result<Self::Value, A::Error> {
+                let mut seen = std::collections::BTreeSet::new();
+                while let Some(k) = map.next_key::<String>()? {
+                    if !seen.insert(k.clone()) { return Err(serde::de::Error::custom(format!("duplicate key {k:?}"))); }
+                    let _: StrictIgnored = map.next_value()?;
+                }
+                Ok(StrictIgnored)
+            }
+        }
+        d.deserialize_any(V)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct RawNode { pub id: String, pub kind: String, pub status: String, pub assertive: u8 }
+#[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct RawEdge { pub u: String, pub v: String, #[serde(rename = "type")] pub ty: String }
+
+impl<'de> Deserialize<'de> for RawCorpus {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        struct V;
+        impl<'de> serde::de::Visitor<'de> for V {
+            type Value = RawCorpus;
+            fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result { f.write_str("a JSON object with 'nodes' and 'edges' lists") }
+            fn visit_map<A: serde::de::MapAccess<'de>>(self, mut map: A) -> Result<Self::Value, A::Error> {
+                let (mut nodes, mut edges, mut ingest_errors) = (None, None, None);
+                let mut seen = std::collections::BTreeSet::new();
+                while let Some(k) = map.next_key::<String>()? {
+                    if !seen.insert(k.clone()) { return Err(serde::de::Error::custom(format!("duplicate key {k:?}"))); }
+                    match k.as_str() {
+                        "nodes" => nodes = Some(map.next_value()?),
+                        "edges" => edges = Some(map.next_value()?),
+                        "ingest_errors" => ingest_errors = Some(map.next_value()?),
+                        _ => { let _: StrictIgnored = map.next_value()?; }
+                    }
+                }
+                Ok(RawCorpus {
+                    nodes: nodes.ok_or_else(|| serde::de::Error::missing_field("nodes"))?,
+                    edges: edges.ok_or_else(|| serde::de::Error::missing_field("edges"))?,
+                    ingest_errors: ingest_errors.unwrap_or_default(),
+                })
+            }
+        }
+        d.deserialize_map(V)
+    }
+}
+
+impl<'de> Deserialize<'de> for RawNode {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        struct V;
+        impl<'de> serde::de::Visitor<'de> for V {
+            type Value = RawNode;
+            fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result { f.write_str("a JSON object representing a node") }
+            fn visit_map<A: serde::de::MapAccess<'de>>(self, mut map: A) -> Result<Self::Value, A::Error> {
+                let (mut id, mut kind, mut status, mut assertive) = (None, None, None, None);
+                let mut seen = std::collections::BTreeSet::new();
+                while let Some(k) = map.next_key::<String>()? {
+                    if !seen.insert(k.clone()) { return Err(serde::de::Error::custom(format!("duplicate key {k:?}"))); }
+                    match k.as_str() {
+                        "id" => id = Some(map.next_value()?),
+                        "kind" => kind = Some(map.next_value()?),
+                        "status" => status = Some(map.next_value()?),
+                        "assertive" => assertive = Some(map.next_value::<Assertive>()?.0),
+                        _ => { let _: StrictIgnored = map.next_value()?; }
+                    }
+                }
+                Ok(RawNode {
+                    id: id.ok_or_else(|| serde::de::Error::missing_field("id"))?,
+                    kind: kind.ok_or_else(|| serde::de::Error::missing_field("kind"))?,
+                    status: status.ok_or_else(|| serde::de::Error::missing_field("status"))?,
+                    assertive: assertive.unwrap_or(0),
+                })
+            }
+        }
+        d.deserialize_map(V)
+    }
+}
+
+impl<'de> Deserialize<'de> for RawEdge {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        struct V;
+        impl<'de> serde::de::Visitor<'de> for V {
+            type Value = RawEdge;
+            fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result { f.write_str("a JSON object representing an edge") }
+            fn visit_map<A: serde::de::MapAccess<'de>>(self, mut map: A) -> Result<Self::Value, A::Error> {
+                let (mut u, mut v, mut ty) = (None, None, None);
+                let mut seen = std::collections::BTreeSet::new();
+                while let Some(k) = map.next_key::<String>()? {
+                    if !seen.insert(k.clone()) { return Err(serde::de::Error::custom(format!("duplicate key {k:?}"))); }
+                    match k.as_str() {
+                        "u" => u = Some(map.next_value()?),
+                        "v" => v = Some(map.next_value()?),
+                        "type" => ty = Some(map.next_value()?),
+                        _ => { let _: StrictIgnored = map.next_value()?; }
+                    }
+                }
+                Ok(RawEdge {
+                    u: u.ok_or_else(|| serde::de::Error::missing_field("u"))?,
+                    v: v.ok_or_else(|| serde::de::Error::missing_field("v"))?,
+                    ty: ty.ok_or_else(|| serde::de::Error::missing_field("type"))?,
+                })
+            }
+        }
+        d.deserialize_map(V)
+    }
+}
 
 /// What validate produces: typed, canonical (nodes sorted by id; edges a set ordered by (type, u, v) — N2).
 #[derive(Debug, Clone, PartialEq, Serialize)]

@@ -1,0 +1,9 @@
+{
+  "nodes": [
+    {"id": "n1", "kind": "note", "status": "verified"},
+    {"id": "s2", "kind": "source", "status": "verified"}
+  ],
+  "edges": [
+    {"u": "n1", "v": "s2", "type": "related"}
+  ]
+}

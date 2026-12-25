@@ -114,7 +114,7 @@ floating-point numerics, `rust/sheaf-chrono`, or `rust/sheaf-graph`.
 ```sh
 bend bend/PROOF.bend                    # abstract Bend proofs (requires bend)
 bend bend/PROOF.bend --verdict          # Lean kernel agreement (requires bend + lean)
-python3 -m experiments.differential     # Bend encoders/decoder == Python adapters (requires bend)
+python3 -m experiments.differential     # Python adapters match Bend encoders on concrete fixtures; Bend decoder matches raw experiment reports + 360 seeded random/boundary inputs (requires bend)
 bash haskell/run.sh                     # Haskell law-id match, QuickCheck, Bridge A (requires ghc + QuickCheck + bend)
 ```
 

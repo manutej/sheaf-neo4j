@@ -3,7 +3,7 @@ experiment records the verdict, whether the planted fault was attributed (hit), 
 Run from the repo root:  python -m experiments.run_all
 """
 from __future__ import annotations
-import json, random, sys, os, time
+import contextlib, io, json, random, sys, os, time
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from tool import sheaf_tool as st, adapters as ad
 
@@ -21,7 +21,9 @@ EXPECTED: dict = {
 }
 
 R: dict = {}
+RAW_REPORTS: dict[str, dict] = {}
 def rec(name, rep, planted: list[str], hit_from: str, extra=None):
+    RAW_REPORTS[name] = rep
     v = rep["verdict"]
     got = v[hit_from]
     hits = [p for p in planted if any(p in g for g in got)]
@@ -52,6 +54,7 @@ def uc1():
     edges.append({"u": "src1", "v": "src2", "type": "same_slug"})
     spec = ad.memory_spec(nodes, edges)
     rep = st.sheaf_analyze(spec)
+    RAW_REPORTS["uc1a_memory_status_audit"] = rep
     flags = [f for f in ad.memory_findings(rep) if f["flag"]]
     top = [f["edge"] for f in flags[:5]]
     R["uc1a_memory_status_audit"] = {"verdict": rep["verdict"]["kind"], "flagged_edges": len(flags), "top_flags": top,
@@ -150,6 +153,7 @@ def uc5():
     good = [{"u": "crm", "v": "warehouse", "M": I3}, {"u": "warehouse", "v": "analytics", "M": swap}, {"u": "analytics", "v": "crm", "M": swap}]
     bad = [{"u": "crm", "v": "warehouse", "M": I3}, {"u": "warehouse", "v": "analytics", "M": swap}, {"u": "analytics", "v": "crm", "M": I3, "label": "analytics=>crm (forgot swap)"}]
     rg = st.sheaf_analyze(ad.schema_spec(schemas, good, record)); rb = st.sheaf_analyze(ad.schema_spec(schemas, bad, record))
+    RAW_REPORTS["uc5_schema_mapping_good"] = rg; RAW_REPORTS["uc5_schema_mapping_bad"] = rb
     R["uc5_schema_mapping"] = {"consistent_cycle_h0": rg["verdict"]["h0_dim"], "broken_cycle_h0": rb["verdict"]["h0_dim"], "broken_verdict": rb["verdict"]["kind"],
                                "broken_top_discord": [e["label"] for e in rb["edges_by_discord"][:2]], "hit": rb["verdict"]["h0_dim"] < rg["verdict"]["h0_dim"], "wall_s": rg["_tool"]["wall_s"] + rb["_tool"]["wall_s"]}
     print("uc5_schema_mapping h0 good", rg["verdict"]["h0_dim"], "bad", rb["verdict"]["h0_dim"], rb["verdict"]["kind"])
@@ -161,6 +165,15 @@ def uc6():
             {"u": "en", "v": "de", "drift": [0.3, 0.0]}, {"u": "de", "v": "fr", "drift": [-0.3, 0.0]}]   # en-de-fr path explainable; en-es-fr loop circulates
     rep = st.sheaf_analyze(ad.translation_spec(langs, 2, hops))
     rec("uc6_translation_loop", rep, ["en->es", "es->fr", "fr->en"], "top_edges")
+
+def collect_raw_reports() -> dict[str, dict]:
+    """Run all use-case specs in memory and return raw core reports (including hodge.norm2) without writing results.json."""
+    global rng
+    rng = random.Random(7)
+    R.clear(); RAW_REPORTS.clear()
+    with contextlib.redirect_stdout(io.StringIO()):
+        uc1(); uc1b(); uc2(); uc3(); uc5(); uc6()
+    return dict(RAW_REPORTS)
 
 def check_expected(results: dict) -> list[str]:
     mismatches: list[str] = []
